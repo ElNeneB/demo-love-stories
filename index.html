@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo Love Storie</title>
+<meta name="claude:search" content="Demo del rediseño de la web de Love Stories, una tienda peruana de charms italianos para pulseras. Charms que flotan y reaccionan al mouse, un configurador para armar tu pulsera eslabón por eslabón y pedirla por WhatsApp, fotos en scroll y regalos por ocasión. Página de avance, tipo tienda de joyería.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Arma tu pulsera de charms italianos eslabón por eslabón: elige tu talla, tus charms y pídela por WhatsApp. Casi todos los charms a S/ 15.">
+<meta name="theme-color" content="#FCFBF8">
+<link rel="preload" href="assets/fonts/Imbue.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="fetch" href="assets/charms/atlas.json" crossorigin>
+<link rel="modulepreload" href="js/charms-dom.min.js">
+<link rel="preload" as="image" href="assets/charms/atlas-192.webp" type="image/webp" media="(min-width:900px)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/charms/atlas-movil.webp" type="image/webp" media="(max-width:899px)" fetchpriority="high">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="v2.css">
+<script>
+/* Precarga: solo en la primera visita y nunca con movimiento reducido. Sin JS no existe. */
+(function(){var d=document.documentElement;d.classList.add('js');
+try{var r=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!r){d.classList.add('motion');if(!localStorage.getItem('ls_visto')){d.classList.add('pre');}}
+else{d.classList.add('quieto');}}catch(e){}})();
+</script>
+</head>
+<body>
+<div style="position:fixed;left:12px;bottom:12px;z-index:9999;background:#3d0a24;color:#fcfbf8;font:600 12px/1.2 system-ui,sans-serif;padding:7px 11px;border-radius:999px;letter-spacing:.02em;pointer-events:none;opacity:.92">Demo · avance de rediseño</div>
+<a class="salto" href="#crea">Saltar a "Crea tu pulsera"</a>
+
+<!-- PRECARGA (solo primera visita) -->
+<div class="pre" aria-hidden="true">
+  <div class="pre__fila">
+    <span class="esl esl--letra">L</span><span class="esl esl--letra">O</span><span class="esl esl--letra">V</span><span class="esl esl--letra">E</span>
+  </div>
+  <p class="pre__hola mano">hola, tú</p>
+</div>
+
+<div class="progreso" aria-hidden="true"><i></i></div>
+
+<!-- MENÚ PULSERA -->
+<header class="nav" id="nav">
+  <a class="nav__logo" href="#inicio" aria-label="Love Stories, inicio"><span class="logo" role="img" aria-label="Love Stories"></span></a>
+  <nav class="nav__pulsera" aria-label="Principal">
+    <a class="esl esl--nav" href="#crea">Crea tu pulsera</a>
+    <a class="esl esl--nav" href="#capitulos">Colecciones</a>
+    <a class="esl esl--nav" href="#regalos">Regalos</a>
+    <a class="esl esl--nav" href="#cuenta">Tu talla</a>
+    <a class="esl esl--nav" href="#tienda">Tienda</a>
+    <a class="esl esl--nav esl--accion" href="https://wa.me/51960231302?text=Hola%20Love%20Stories%2C%20vengo%20de%20la%20web.%20Quiero%20armar%20mi%20pulsera." target="_blank" rel="noopener" data-evento="whatsapp">WhatsApp</a>
+  </nav>
+  <button class="esl esl--nav nav__abrir" type="button" aria-expanded="false" aria-controls="hoja" data-accion="menu">Menú</button>
+</header>
+
+<div class="hoja" id="hoja" hidden>
+  <div class="hoja__curva" aria-hidden="true"></div>
+  <nav class="hoja__lista" aria-label="Menú">
+    <a class="esl esl--hoja" href="#crea"><b>Crea tu pulsera</b><span>elige talla y charms</span></a>
+    <a class="esl esl--hoja" href="#capitulos"><b>Colecciones</b><span>doce capítulos</span></a>
+    <a class="esl esl--hoja" href="#regalos"><b>Regalos</b><span>mamá, amiga, pareja</span></a>
+    <a class="esl esl--hoja" href="#cuenta"><b>Tu talla</b><span>tu muñeca + 2</span></a>
+    <a class="esl esl--hoja" href="#tienda"><b>Tienda</b><span>Jockey Plaza, 1er nivel</span></a>
+    <a class="esl esl--hoja esl--accion" href="https://wa.me/51960231302?text=Hola%20Love%20Stories%2C%20vengo%20de%20la%20web.%20Quiero%20armar%20mi%20pulsera." target="_blank" rel="noopener" data-evento="whatsapp"><b>WhatsApp</b><span>+51 960 231 302</span></a>
+  </nav>
+</div>
+
+<main id="inicio">
+
+<!-- 1 · HERO: charms flotando -->
+<section class="hero hero--v2" aria-labelledby="h1">
+  <div class="flot" id="flot" aria-hidden="true"></div>
+  <div class="hero__texto">
+    <p class="rot">[ charms italianos · Lima, Perú ]</p>
+    <h1 id="h1" class="hero__h1">Deja que tus charms cuenten <em class="voz">tu historia</em></h1>
+    <p class="hero__apoyo">Charms italianos de acero para armar tu pulsera a tu manera. La mayoría a <span class="nb">S/&nbsp;15</span>.</p>
+    <div class="hero__acc">
+      <a class="btn btn--accion" href="#crea" data-iman>Crea tu pulsera</a>
+      <a class="enlace" href="#historias">Mira cómo se llevan</a>
+    </div>
+  </div>
+  <p class="hero__pista rot" aria-hidden="true"><span class="solo-fino">[ pásales el mouse · haz clic en uno ]</span><span class="solo-tactil">[ toca un charm ]</span></p>
+  <div class="ficha" id="ficha" hidden role="dialog" aria-label="Charm elegido">
+    <p class="rot ficha__p" id="ficha-p"></p>
+    <p class="ficha__n" id="ficha-n"></p>
+    <p class="ficha__g" id="ficha-g"></p>
+    <button class="btn btn--accion ficha__b" type="button" id="ficha-b" data-accion="charm-a-pulsera">Ponerlo en mi pulsera</button>
+    <a class="enlace ficha__v" href="#crea" id="ficha-v" hidden>Ver mi pulsera</a>
+    <button class="ficha__x" type="button" id="ficha-x" aria-label="Cerrar">×</button>
+  </div>
+</section>
+
+<!-- 2 · CREA TU PULSERA (la estrella) -->
+<section class="crea" id="crea" aria-labelledby="crea-t">
+  <div class="crea__cab">
+    <h2 class="titulo" id="crea-t">Crea tu pulsera</h2>
+    <p class="lead">Elige tu talla y lleva cada charm a su eslabón. El total se arma solo y el pedido sale escrito a WhatsApp.</p>
+  </div>
+  <div class="crea__cuerpo">
+    <div class="crea__vista" id="vista">
+      <div class="aro" id="aro">
+        <ol class="aro__huecos" id="huecos" aria-label="Tu pulsera, eslabón por eslabón"></ol>
+        <div class="aro__centro">
+          <p class="aro__cuenta" id="aro-cuenta">18 eslabones</p>
+          <p class="aro__total"><span class="solo-lector">Total referencial: </span><b id="aro-total">S/&nbsp;72</b></p>
+          <p class="aro__det" id="aro-det">18 eslabones base a S/&nbsp;4</p>
+        </div>
+        <p class="nota nota--aro mano" id="nota-aro" aria-hidden="true">tu primer charm va aquí</p>
+      </div>
+      <div class="crea__pedir">
+        <a class="btn btn--accion" id="pedir" data-iman data-evento="whatsapp" target="_blank" rel="noopener" href="https://wa.me/51960231302?text=Hola%20Love%20Stories%2C%20vengo%20de%20la%20web.%20Quiero%20armar%20mi%20pulsera.">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.200 19.800l1.300-4.100a8 8 0 1 1 3 2.900z"/><path d="M9 10.500h6M9 13.500h4"/></svg>
+          <span>Pídela por WhatsApp</span></a>
+        <p class="crea__ref">Total referencial. La disponibilidad y el envío se confirman por WhatsApp.</p>
+      </div>
+    </div>
+
+    <div class="crea__panel">
+      <div class="paso">
+        <h3 class="paso__t"><span class="esl esl--num" aria-hidden="true">1</span>Tu muñeca</h3>
+        <div class="cinta" id="cinta">
+          <div class="cinta__tira" id="cinta-tira" data-cursor="arrastra"></div>
+          <span class="cinta__marca" aria-hidden="true"></span>
+        </div>
+        <input class="cinta__rango" id="cm" type="range" min="14" max="21" step="1" value="16" aria-label="Medida de tu muñeca en centímetros">
+        <p class="paso__lectura" id="lectura">16 cm de muñeca son <b>18 eslabones</b></p>
+        <div class="opciones">
+          <fieldset class="opc"><legend>Cómo te gusta</legend>
+            <label><input type="radio" name="ajuste" value="2" checked><span>A la medida <i>muñeca + 2</i></span></label>
+            <label><input type="radio" name="ajuste" value="3"><span>Suelta <i>muñeca + 3</i></span></label>
+          </fieldset>
+          <fieldset class="opc"><legend>Eslabones base</legend>
+            <label><input type="radio" name="base" value="plata" checked><span>Plateada</span></label>
+            <label><input type="radio" name="base" value="oro"><span>Dorada</span></label>
+          </fieldset>
+        </div>
+      </div>
+
+      <div class="paso">
+        <h3 class="paso__t"><span class="esl esl--num" aria-hidden="true">2</span>Tus charms</h3>
+        <p class="paso__ayuda" id="ayuda">Toca un charm y va al eslabón marcado. Toca un eslabón para elegir otro lugar.</p>
+        <label class="busca"><span class="solo-lector">Buscar un charm</span>
+          <input id="busca" type="search" placeholder="Busca: corazón, estrella, mom…" autocomplete="off" enterkeyhint="search"></label>
+        <div class="pestanas" id="pestanas" role="tablist" aria-label="Colecciones"></div>
+        <div class="bandeja" id="bandeja" role="tabpanel" aria-label="Charms de la colección elegida"></div>
+        <div class="bandeja__pie">
+          <button class="btn btn--contorno" type="button" id="mas" data-accion="ver-mas" hidden>Ver más charms</button>
+          <button class="enlace" type="button" id="vaciar" data-accion="vaciar" hidden>Empezar de nuevo</button>
+          <p class="crea__ref crea__ref--abajo">Total referencial. La disponibilidad y el envío se confirman por WhatsApp.</p>
+        </div>
+        <noscript><p class="parrafo">Para armar la pulsera aquí necesitas activar JavaScript. También puedes escribirnos y la armamos contigo por WhatsApp.</p></noscript>
+      </div>
+    </div>
+  </div>
+  <p class="solo-lector" role="status" id="aviso"></p>
+</section>
+
+<!-- 3 · HISTORIAS EN SCROLL (fotos y clips del Instagram de Love Stories) -->
+<section class="hist" id="historias" aria-labelledby="hist-t">
+  <header class="hist__cab">
+    <p class="rot">[ de su Instagram a tu muñeca ]</p>
+    <h2 class="titulo" id="hist-t">Un día con <em class="voz">la tuya</em> puesta</h2>
+  </header>
+
+  <article class="esc esc--1">
+    <p class="rot esc__rot">[ 01 · en la muñeca ]</p>
+    <figure class="capa capa--a" data-vel="6"><div class="vent"><img src="assets/ig/DaMHHqcEZIW_1-v-800.webp" srcset="assets/ig/DaMHHqcEZIW_1-v-400.webp 400w, assets/ig/DaMHHqcEZIW_1-v-800.webp 800w, assets/ig/DaMHHqcEZIW_1-v-1600.webp 1600w" sizes="(min-width:900px) 38vw, 78vw" width="1600" height="2000" alt="Muñeca con dos pulseras de charms fucsia y estrellas plateadas pegadas en la piel" loading="lazy" decoding="async"></div><figcaption class="rot">[ con estrellas en la piel ]</figcaption></figure>
+    <figure class="capa capa--b" data-vel="-14"><div class="vent"><video class="clip" muted loop playsinline preload="none" data-poster="assets/ig/clip-muneca-poster.webp" width="960" height="720" aria-label="Una muñeca girando con su pulsera plateada y un colgante de casete" data-clip="assets/ig/clip-muneca"></video></div></figure>
+    <figure class="capa capa--c" data-vel="-26"><div class="vent"><img src="assets/ig/DS_jzMpDbcv_3-v-800.webp" srcset="assets/ig/DS_jzMpDbcv_3-v-400.webp 400w, assets/ig/DS_jzMpDbcv_3-v-800.webp 800w, assets/ig/DS_jzMpDbcv_3-v-1600.webp 1600w" sizes="(min-width:900px) 22vw, 44vw" width="1600" height="2000" alt="Una mano estirada mostrando una pulsera de charms en plena calle" loading="lazy" decoding="async"></div><figcaption class="rot">[ a la calle ]</figcaption></figure>
+    <p class="esc__txt">Va contigo a la uni, a la chamba y al plan del sábado. <span class="mano">y se nota</span></p>
+  </article>
+
+  <div class="cruza"><p class="cruza__t">Un charm por cada cosa que no quieres olvidar <svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span aria-hidden="true">Un charm por cada cosa que no quieres olvidar <svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg></span></p></div>
+
+  <article class="esc esc--2">
+    <p class="rot esc__rot">[ 02 · de cerca ]</p>
+    <figure class="capa capa--a" data-vel="-8"><div class="vent"><video class="clip" muted loop playsinline preload="none" data-poster="assets/ig/clip-macro-poster.webp" width="960" height="720" aria-label="Charms plateados de cerca: una guitarra, un micrófono y un trébol" data-clip="assets/ig/clip-macro"></video></div><figcaption class="rot">[ acero inoxidable ]</figcaption></figure>
+    <figure class="capa capa--b" data-vel="18"><div class="vent vent--estrella"><img src="assets/ig/DcoTrPUHKti_3-v-800.webp" srcset="assets/ig/DcoTrPUHKti_3-v-400.webp 400w, assets/ig/DcoTrPUHKti_3-v-800.webp 800w, assets/ig/DcoTrPUHKti_3-v-1600.webp 1600w" sizes="(min-width:900px) 30vw, 70vw" width="1600" height="2000" alt="Dos pulseras en una muñeca, una con colgante de estrella y cadena" loading="lazy" decoding="async"></div></figure>
+    <figure class="capa capa--c" data-vel="-22"><div class="vent"><img src="assets/ig/DgGnKX8IQes_1-h-800.webp" srcset="assets/ig/DgGnKX8IQes_1-h-400.webp 400w, assets/ig/DgGnKX8IQes_1-h-800.webp 800w, assets/ig/DgGnKX8IQes_1-h-1600.webp 1600w" sizes="(min-width:900px) 30vw, 62vw" width="1600" height="1067" alt="Una pulsera de charms con colgantes sostenida entre los labios" loading="lazy" decoding="async"></div><figcaption class="rot">[ con actitud ]</figcaption></figure>
+    <p class="esc__txt">Cada eslabón guarda algo tuyo: una inicial, una fecha, tu canción. <span class="mano">míralos bien</span></p>
+  </article>
+
+  <article class="esc esc--3 campo-rojo">
+    <p class="rot esc__rot">[ 03 · para regalar ]</p>
+    <figure class="capa capa--a" data-vel="8"><div class="vent"><img src="assets/ig/Dgd_8i8oQAs_3-v-800.webp" srcset="assets/ig/Dgd_8i8oQAs_3-v-400.webp 400w, assets/ig/Dgd_8i8oQAs_3-v-800.webp 800w, assets/ig/Dgd_8i8oQAs_3-v-1600.webp 1600w" sizes="(min-width:900px) 40vw, 80vw" width="1600" height="2000" alt="Manos acomodando una pila de cajas de regalo blancas y negras con estrellas y lazo rojo" loading="lazy" decoding="async"></div></figure>
+    <figure class="capa capa--b" data-vel="-18"><div class="vent"><img src="assets/ig/Dgd_8i8oQAs_2-v-800.webp" srcset="assets/ig/Dgd_8i8oQAs_2-v-400.webp 400w, assets/ig/Dgd_8i8oQAs_2-v-800.webp 800w, assets/ig/Dgd_8i8oQAs_2-v-1600.webp 1600w" sizes="(min-width:900px) 24vw, 46vw" width="1600" height="2000" alt="Una mano junto a una caja de regalo con estrellas y lazo, sobre fondo rojo" loading="lazy" decoding="async"></div><figcaption class="rot">[ con su caja ]</figcaption></figure>
+    <div class="esc__txt">
+      <h3 class="sub">El regalo que sí va a usar</h3>
+      <p>Tú eliges los charms que hablan de ella. Nosotros te ayudamos a armarla.</p>
+      <a class="btn btn--claro" href="#regalos">Armar un regalo</a>
+    </div>
+  </article>
+</section>
+
+<!-- 4 · CAPÍTULOS (colecciones) -->
+<section class="caps" id="capitulos" aria-labelledby="caps-t">
+  <div class="caps__lado">
+    <h2 class="sub" id="caps-t">Doce capítulos para empezar la tuya</h2>
+    <p class="parrafo">Toca una y se abre en la tienda, con todos sus charms.</p>
+  </div>
+  <div class="caps__cuerpo">
+    <ol class="caps__lista" id="caps-lista">
+      <li class="cap" data-col="new">
+        <a class="cap__a" href="https://lovestories.com.pe/collections/new" target="_blank" rel="noopener" data-cursor="ver">
+          <span class="esl esl--cap" aria-hidden="true">1</span>
+          <span class="cap__img"><img alt="" loading="lazy" decoding="async" width="400" height="400"></span>
+          <span class="cap__n">Lo nuevo</span>
+          <span class="cap__d">Lo último que llegó a la tienda.</span>
+          <span class="cap__c">59 charms</span>
+        </a>
+      </li>
+      <li class="cap" data-col="iniciales">
+        <a class="cap__a" href="https://lovestories.com.pe/collections/iniciales" target="_blank" rel="noopener" data-cursor="ver">
+          <span class="esl esl--cap" aria-hidden="true">2</span>
+          <span class="cap__img"><img alt="" loading="lazy" decoding="async" width="400" height="400"></span>
+          <span class="cap__n">Iniciales</span>
+          <span class="cap__d">La tuya, o la de quien tú sabes.</span>
+          <span class="cap__c">21 charms</span>
+        </a>
+      </li>
+      <li class="cap" data-col="meses-1">
+        <a class="cap__a" href="https://lovestories.com.pe/collections/meses-1" target="_blank" rel="noopener" data-cursor="ver">
+          <span class="esl esl--cap" aria-hidden="true">3</span>
+          <span class="cap__img"><img alt="" loading="lazy" decoding="async" width="400" height="400"></span>
+          <span class="cap__n">Meses</span>
+          <span class="cap__d">El mes en que nació alguien que quieres.</span>
+          <span class="cap__c">35 charms</span>
+        </a>
+      </li>
+      <li class="cap" data-col="charms-dorados">
+        <a class="cap__a" href="https://lovestories.com.pe/collections/charms-dorados" target="_blank" rel="noopener" data-cursor="ver">
+          <span class="esl esl--cap" aria-hidden="true">4</span>
+          <span class="cap__img"><img alt="" loading="lazy" decoding="async" width="400" height="400"></span>
+          <span class="cap__n">Para compartir</span>
+          <span class="cap__d">Mitades que se completan con otra pulsera.</span>
+          <span class="cap__c">65 charms</span>
+        </a>
+      </li>
+      <li class="cap" data-col="frontpage">
+        <a class="cap__a" href="https://lovestories.com.pe/collections/frontpage" target="_blank" rel="noopener" data-cursor="ver">
+          <span class="esl esl--cap" aria-hidden="true">5</span>
+          <span class="cap__img"><img alt="" loading="lazy" decoding="async" width="400" height="400"></span>
+          <span class="cap__n">Buena suerte y fortuna</span>
+          <span class="cap__d">Tréboles, ojos turcos y un poco de fe.</span>
+          <span class="cap__c">27 charms</span>
+        </a>
+      </li>
+      <li class="cap" data-col="meses">
+        <a class="cap__a" href="https://lovestories.com.pe/collections/meses" target="_blank" rel="noopener" data-cursor="ver">
+          <span class="esl esl--cap" aria-hidden="true">6</span>
+          <span class="cap__img"><img alt="" loading="lazy" decoding="async" width="400" height="400"></span>
+          <span class="cap__n">Manifestando viajes</span>
+          <span class="cap__d">Banderas y maletas para el viaje que viene.</span>
+          <span class="cap__c">29 charms</span>
+        </a>
+      </li>
+      <li class="cap" data-col="san-valentin">
+        <a class="cap__a" href="https://lovestories.com.pe/collections/san-valentin" target="_blank" rel="noopener" data-cursor="ver">
+          <span class="esl esl--cap" aria-hidden="true">7</span>
+          <span class="cap__img"><img alt="" loading="lazy" decoding="async" width="400" height="400"></span>
+          <span class="cap__n">Destellos</span>
+          <span class="cap__d">Con piedritas, para que brille.</span>
+          <span class="cap__c">157 charms</span>
+        </a>
+      </li>
+      <li class="cap" data-col="colgantes">
+        <a class="cap__a" href="https://lovestories.com.pe/collections/colgantes" target="_blank" rel="noopener" data-cursor="ver">
+          <span class="esl esl--cap" aria-hidden="true">8</span>
+          <span class="cap__img"><img alt="" loading="lazy" decoding="async" width="400" height="400"></span>
+          <span class="cap__n">Colgantes</span>
+          <span class="cap__d">Los que cuelgan y se mueven contigo.</span>
+          <span class="cap__c">88 charms</span>
+        </a>
+      </li>
+      <li class="cap" data-col="charms-dobles">
+        <a class="cap__a" href="https://lovestories.com.pe/collections/charms-dobles" target="_blank" rel="noopener" data-cursor="ver">
+          <span class="esl esl--cap" aria-hidden="true">9</span>
+          <span class="cap__img"><img alt="" loading="lazy" decoding="async" width="400" height="400"></span>
+          <span class="cap__n">Charms dobles</span>
+          <span class="cap__d">Dos eslabones en una sola pieza.</span>
+          <span class="cap__c">9 charms</span>
+        </a>
+      </li>
+      <li class="cap" data-col="charms-1">
+        <a class="cap__a" href="https://lovestories.com.pe/collections/charms-1" target="_blank" rel="noopener" data-cursor="ver">
+          <span class="esl esl--cap" aria-hidden="true">10</span>
+          <span class="cap__img"><img alt="" loading="lazy" decoding="async" width="400" height="400"></span>
+          <span class="cap__n">Flores y naturaleza</span>
+          <span class="cap__d">Margaritas, mariposas y bichitos.</span>
+          <span class="cap__c">117 charms</span>
+        </a>
+      </li>
+      <li class="cap" data-col="mar-y-verano">
+        <a class="cap__a" href="https://lovestories.com.pe/collections/mar-y-verano" target="_blank" rel="noopener" data-cursor="ver">
+          <span class="esl esl--cap" aria-hidden="true">11</span>
+          <span class="cap__img"><img alt="" loading="lazy" decoding="async" width="400" height="400"></span>
+          <span class="cap__n">Mar y verano</span>
+          <span class="cap__d">Conchas, tortugas y estrellas de mar.</span>
+          <span class="cap__c">79 charms</span>
+        </a>
+      </li>
+      <li class="cap" data-col="dark">
+        <a class="cap__a" href="https://lovestories.com.pe/collections/dark" target="_blank" rel="noopener" data-cursor="ver">
+          <span class="esl esl--cap" aria-hidden="true">12</span>
+          <span class="cap__img"><img alt="" loading="lazy" decoding="async" width="400" height="400"></span>
+          <span class="cap__n">Dark</span>
+          <span class="cap__d">Para las que prefieren el negro.</span>
+          <span class="cap__c">75 charms</span>
+        </a>
+      </li>
+    </ol>
+    <p class="caps__mas">Y también <a href="https://lovestories.com.pe/collections/swag-copia" target="_blank" rel="noopener">Cutie</a>, <a href="https://lovestories.com.pe/collections/swag" target="_blank" rel="noopener">Swag</a>, <a href="https://lovestories.com.pe/collections/charms-dorados-1" target="_blank" rel="noopener">Dorados</a>, <a href="https://lovestories.com.pe/collections/charms-plateados" target="_blank" rel="noopener">Plateados</a>, <a href="https://lovestories.com.pe/collections/playa" target="_blank" rel="noopener">Bases</a> y <a href="https://lovestories.com.pe/collections/accesorios" target="_blank" rel="noopener">Accesorios</a>.</p>
+  </div>
+  <div class="caps__flota" id="caps-flota" aria-hidden="true"><img alt="" width="800" height="800"></div>
+</section>
+
+<!-- 5 · CINTA -->
+<div class="cinta-txt" aria-hidden="true">
+  <div class="cinta-txt__f" data-dir="-1"><div class="cinta-txt__t"><span>Combina charms a tu estilo</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span>Tu muñeca + 2</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span>Cada charm, un recuerdo</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span>Armada por ti</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span>Combina charms a tu estilo</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span>Tu muñeca + 2</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span>Cada charm, un recuerdo</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span>Armada por ti</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg></div></div>
+  <div class="cinta-txt__f" data-dir="1"><div class="cinta-txt__t"><span>Tu inicial</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span>El mes de tu mamá</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span>La bandera de tu viaje</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span>Un trébol por si acaso</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span>Tu inicial</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span>El mes de tu mamá</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span>La bandera de tu viaje</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg> <span>Un trébol por si acaso</span><svg class="estrella" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg></div></div>
+</div>
+
+<!-- 6 · PARA REGALAR -->
+<section class="regalos" id="regalos" aria-labelledby="reg-t">
+  <div class="regalos__cab">
+    <h2 class="titulo" id="reg-t">¿Para quién es?</h2>
+    <div class="quien" role="tablist" aria-label="Para quién es el regalo">
+      <button class="esl esl--quien" role="tab" type="button" data-q="mama" aria-selected="true" data-accion="regalo">Mamá</button>
+      <button class="esl esl--quien" role="tab" type="button" data-q="amiga" aria-selected="false" data-accion="regalo">Mi mejor amiga</button>
+      <button class="esl esl--quien" role="tab" type="button" data-q="pareja" aria-selected="false" data-accion="regalo">Mi pareja</button>
+      <button class="esl esl--quien" role="tab" type="button" data-q="cumple" aria-selected="false" data-accion="regalo">Un cumpleaños</button>
+    </div>
+  </div>
+  <div class="etiqueta-zona">
+    <svg class="pita" viewBox="0 0 300 120" aria-hidden="true"><path d="M150 118C140 70 60 86 44 44 34 16 70 2 96 18c30 18 14 62-22 60"/></svg>
+    <article class="etiqueta" id="etiqueta" role="tabpanel" aria-live="off">
+      <span class="etiqueta__ojal" aria-hidden="true"></span>
+      <p class="etiqueta__para mano">Para: <span id="reg-para">mamá</span></p>
+      <p class="etiqueta__txt" id="reg-txt">Tres charms que le dicen lo que a veces no le dices.</p>
+      <div class="etiqueta__campos" id="reg-campos" hidden>
+        <label>Su mes <select id="reg-mes"></select></label>
+        <label>Su inicial <select id="reg-ini"></select></label>
+      </div>
+      <ul class="etiqueta__charms" id="reg-charms"></ul>
+      <p class="etiqueta__total">Los <span id="reg-cuantos">tres</span> charms: <b id="reg-total"></b></p>
+      <div class="etiqueta__acc">
+        <a class="btn btn--accion" id="reg-pedir" target="_blank" rel="noopener" data-evento="whatsapp" href="https://wa.me/51960231302?text=Hola%20Love%20Stories%2C%20vengo%20de%20la%20web.%20Busco%20un%20regalo.">Pedir este regalo</a>
+        <button class="btn btn--contorno" type="button" id="reg-cargar" data-accion="cargar-regalo">Llevarlos a mi pulsera</button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- 7 · LA CUENTA -->
+<section class="cuenta" id="cuenta" aria-labelledby="cuenta-t">
+  <h2 class="solo-lector" id="cuenta-t">Cómo saber tu talla: tu muñeca más dos</h2>
+  <p class="cuenta__ec" aria-hidden="true">
+    <span class="cuenta__n"><b id="ec-cm">16</b><small>cm de muñeca</small></span>
+    <span class="cuenta__op cuenta__mas">+&nbsp;2<svg class="garabato" viewBox="0 0 220 150" preserveAspectRatio="none"><path d="M196 62C190 20 122 6 68 18 20 28 2 70 22 106c22 38 118 44 164 14 32-20 34-66-8-90"/></svg></span>
+    <span class="cuenta__op">=</span>
+    <span class="cuenta__n"><b id="ec-n">18</b><small>eslabones</small></span>
+  </p>
+  <p class="cuenta__nota mano">súmale 2 y te queda a la medida<svg class="flecha" viewBox="0 0 60 70" aria-hidden="true"><path d="M52 62C50 38 36 20 12 12" /><path d="M26 8L10 12l6 15" /></svg></p>
+  <div class="cuenta__cuerpo">
+    <figure class="cuenta__foto"><img src="assets/ambiente/medir-800.webp" alt="Una mano midiendo su muñeca con una cinta métrica" loading="lazy" decoding="async" width="937" height="885"></figure>
+    <div class="cuenta__txt">
+      <h3 class="sub">Mide, suma y pídela</h3>
+      <p class="parrafo">Ajusta una cinta métrica a tu muñeca, como quieres que te quede la pulsera. Si no tienes cinta, envuélvela con una cuerda delgada o una tira de papel y mídela con una regla.</p>
+      <p class="parrafo">Cada eslabón mide <span class="nb">9 × 10 mm</span> y es de acero inoxidable. Si la prefieres suelta, súmale 3 en vez de 2.</p>
+      <div class="tabla-zona">
+      <table class="tabla">
+        <caption class="solo-lector">Cuántos eslabones lleva tu pulsera según tu muñeca</caption>
+        <thead><tr><th scope="row">Tu muñeca</th><td>14 cm</td><td>15 cm</td><td>16 cm</td><td>17 cm</td><td>18 cm</td><td>19 cm</td><td>20 cm</td><td>21 cm</td></tr></thead>
+        <tbody><tr><th scope="row">A la medida</th><td>16</td><td>17</td><td>18</td><td>19</td><td>20</td><td>21</td><td>22</td><td>23</td></tr>
+        <tr><th scope="row">Suelta</th><td>17</td><td>18</td><td>19</td><td>20</td><td>21</td><td>22</td><td>23</td><td>24</td></tr></tbody>
+      </table>
+      </div>
+      <a class="btn btn--contorno" href="#crea">Armarla con mi talla</a>
+    </div>
+    <div class="cuida">
+      <h3 class="sub">Para que te dure</h3>
+      <ul class="cuida__l">
+        <li>Guárdala en un lugar seco y cerrado, mejor si es tu joyero.</li>
+        <li>Que no le caiga sudor, perfume, cremas ni químicos. Si pasa, límpiala pronto.</li>
+        <li>Quítatela para ducharte, limpiar la casa o hacer ejercicio.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · TIENDA FÍSICA -->
+<section class="tienda" id="tienda" aria-labelledby="tienda-t">
+  <div class="tienda__txt">
+    <p class="rot">[ 04 · en el Jockey ]</p>
+    <h2 class="titulo" id="tienda-t">Ven y ármala <em class="voz">en persona</em></h2>
+    <p class="lead">En la isla tienes los charms a la mano: los pruebas, los cambias de lugar y te la llevas puesta.</p>
+    <dl class="tienda__datos">
+      <div><dt class="rot">[ dónde ]</dt><dd>Jockey Plaza, Barrio Jockey, 1er nivel</dd></div>
+      <div><dt class="rot">[ horario ]</dt><dd>De 11:00 a 22:00</dd></div>
+    </dl>
+    <div class="tienda__acc">
+      <a class="btn btn--accion" data-iman data-evento="whatsapp" target="_blank" rel="noopener" href="https://wa.me/51960231302?text=Hola%20Love%20Stories%2C%20vengo%20de%20la%20web.%20Quiero%20ir%20a%20la%20tienda%20del%20Jockey%20Plaza%20a%20armar%20mi%20pulsera.">Avísanos que vas</a>
+      <a class="enlace" target="_blank" rel="noopener" href="https://www.instagram.com/lovestories.pe/">Míranos en Instagram</a>
+    </div>
+  </div>
+  <figure class="capa tienda__a" data-vel="-10"><div class="vent"><video class="clip" muted loop playsinline preload="none" data-poster="assets/ig/clip-pared-poster.webp" width="720" height="960" aria-label="La pared de charms de la isla de Love Stories, recorrida de cerca" data-clip="assets/ig/clip-pared"></video></div><figcaption class="rot">[ la pared de charms ]</figcaption></figure>
+  <figure class="capa tienda__b" data-vel="16"><div class="vent"><video class="clip" muted loop playsinline preload="none" data-poster="assets/ig/clip-bandeja-poster.webp" width="720" height="960" aria-label="Dos pulseras armadas sobre la bandeja de madera de la isla" data-clip="assets/ig/clip-bandeja"></video></div><figcaption class="rot">[ tu bandeja ]</figcaption></figure>
+</section>
+
+<!-- 9 · CIERRE + 10 · PIE -->
+<section class="cierre campo-vino" id="cierre" aria-labelledby="cierre-t">
+  <h2 class="titulo cierre__t" id="cierre-t">Cuéntanos tu historia y te ayudamos a armarla</h2>
+  <div class="cierre__acc">
+    <a class="btn btn--relleno" id="cierre-wa" data-iman data-evento="whatsapp" target="_blank" rel="noopener" href="https://wa.me/51960231302?text=Hola%20Love%20Stories%2C%20vengo%20de%20la%20web.%20Quiero%20armar%20una%20pulsera%20y%20necesito%20ayuda%20para%20elegir%20los%20charms."><i class="btn__gota" aria-hidden="true"></i><span>Escríbenos por WhatsApp</span></a>
+    <p class="cierre__tel">o al <a href="tel:+51960231302">+51&nbsp;960&nbsp;231&nbsp;302</a></p>
+  </div>
+</section>
+
+</main>
+
+<footer class="pie campo-vino">
+  <div class="pie__broche" aria-hidden="true">
+    <span class="esl esl--pie">L</span><span class="esl esl--pie">O</span><span class="esl esl--pie">V</span><span class="esl esl--pie">E</span><span class="esl esl--pie esl--pie-e"><svg class="estrella" viewBox="0 0 100 100"><path d="M52 4l12 30 32 3-24 22 8 33-29-17-30 17 9-33L5 38l33-4z"/></svg></span><span class="esl esl--pie">S</span><span class="esl esl--pie">T</span><span class="esl esl--pie">O</span><span class="esl esl--pie">R</span><span class="esl esl--pie">I</span><span class="esl esl--pie">E</span><span class="esl esl--pie">S</span>
+  </div>
+  <div class="pie__fila">
+    <p>Love Stories. Charms italianos en Perú.</p>
+    <ul class="pie__l">
+      <li><a href="https://lovestories.com.pe/collections/todos-los-charms" target="_blank" rel="noopener">Todos los charms en la tienda</a></li>
+      <li><a href="https://wa.me/51960231302?text=Hola%20Love%20Stories%2C%20vengo%20de%20la%20web." target="_blank" rel="noopener" data-evento="whatsapp">WhatsApp +51&nbsp;960&nbsp;231&nbsp;302</a></li>
+      <li><a href="#inicio">Volver arriba</a></li>
+    </ul>
+    <p class="pie__c">© 2026 Love Stories</p>
+  </div>
+</footer>
+
+<!-- barra fija de celular: aparece cuando el botón del hero sale de pantalla -->
+<div class="flota" id="flota" hidden>
+  <p class="flota__t"><b id="flota-total">S/&nbsp;72</b><span id="flota-det">tu pulsera, 18 eslabones</span></p>
+  <a class="btn btn--accion" id="flota-wa" data-evento="whatsapp" target="_blank" rel="noopener" href="https://wa.me/51960231302?text=Hola%20Love%20Stories%2C%20vengo%20de%20la%20web.%20Quiero%20armar%20mi%20pulsera.">Pídela por WhatsApp</a>
+</div>
+
+
+<script src="assets/productos.js" defer></script>
+<script src="assets/vendor/gsap.min.js" defer></script>
+<script src="assets/vendor/ScrollTrigger.min.js" defer></script>
+<script src="assets/vendor/SplitText.min.js" defer></script>
+<script src="assets/vendor/Draggable.min.js" defer></script>
+<script src="assets/vendor/DrawSVGPlugin.min.js" defer></script>
+<script src="main.js" defer></script>
+<script src="v2.js" defer></script>
+</body>
+</html>
