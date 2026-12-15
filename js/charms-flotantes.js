@@ -139,7 +139,7 @@ export function crear(cont, op) {
   /* --- estado físico de cada charm --- */
   const E = lista.map(() => ({ x: 0, y: 0, vx: 0, vy: 0, r: 0, vr: 0, ix: 0, iy: 0, s: 0, hover: 0 }));
   let listo = false, orden = 0, ordenMeta = 0, t0 = performance.now(), ult = t0, raf = 0, pausado = false, visible = true;
-  const raton = { x: -9999, y: -9999, vx: 0, vy: 0, dentro: false, ux: 0, uy: 0, ut: 0 };
+  const raton = { x: -9999, y: -9999, vx: 0, vy: 0, dentro: false, ux: 0, uy: 0, ut: 0, act: 0 };
   let iOnda = 0, encima = -1;
 
   function medir() {
@@ -161,6 +161,8 @@ export function crear(cont, op) {
     orden += (ordenMeta - orden) * Math.min(1, dt * 7);
     const K = 38, D = 7, RADIO = liviano ? 130 : 190;
     let cerca = -1, dMin = 1e9;
+    // el empuje vive mientras el mouse se mueve; con el mouse quieto se apaga y los charms vuelven a su sitio (así se pueden elegir)
+    if (ahora - raton.ut > 90) raton.act = Math.max(0, raton.act - dt * 7);
     for (let i = 0; i < n; i++) {
       const e = E[i], c = casa[i], a = aro[i], esCol = lista[i].col;
       // cada charm sale hacia la pulsera con un pequeño desfase, para que no se muevan en bloque
@@ -169,11 +171,12 @@ export function crear(cont, op) {
       const hx = c.x + (a.x - c.x) * o + Math.sin(t * 0.5 + c.fase) * 7 * flota;
       const hy = c.y + (a.y - c.y) * o + Math.cos(t * 0.43 + c.fase * 1.7) * 9 * flota;
       const tam = c.t + (a.t - c.t) * o;
+      e.hx = hx; e.hy = hy;
       let fx = (hx - e.x) * K - e.vx * D, fy = (hy - e.y) * K - e.vy * D;
       if (raton.dentro) {
         const dx = e.x - raton.x, dy = e.y - raton.y, d = Math.hypot(dx, dy) || 1;
-        if (d < RADIO) {
-          const f = (1 - d / RADIO); // se aparta, y además lo arrastra un poco la estela del cursor
+        if (d < RADIO && i !== encima) { // el que está bajo el cursor no se aparta
+          const f = (1 - d / RADIO) * raton.act; // se aparta, y además lo arrastra un poco la estela del cursor
           fx += (dx / d) * f * f * 2600 * flota + raton.vx * f * 2.2;
           fy += (dy / d) * f * f * 2600 * flota + raton.vy * f * 2.2;
         }
@@ -212,7 +215,7 @@ export function crear(cont, op) {
     const r = cont.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, ah = performance.now();
     const dt = Math.max(8, ah - raton.ut);
     if (raton.dentro) { raton.vx = (x - raton.x) / dt * 16; raton.vy = (y - raton.y) / dt * 16; }
-    raton.x = x; raton.y = y; raton.dentro = y > -40 && y < H + 40; raton.ut = ah;
+    raton.x = x; raton.y = y; raton.dentro = y > -40 && y < H + 40; raton.ut = ah; raton.act = 1;
     if (liq && Math.hypot(x - raton.ux, y - raton.uy) > 70) { onda(x, y); raton.ux = x; raton.uy = y; }
   }
   function onda(x, y) { if (!liq) return; ondas[iOnda].set(x, H - y, (performance.now() - t0) / 1000); iOnda = (iOnda + 1) % N_ONDAS; }
@@ -221,7 +224,8 @@ export function crear(cont, op) {
     if (ev.target.closest && ev.target.closest('a,button,.ficha')) return;
     const r = cont.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
     let k = -1, dm = 1e9;
-    for (let i = 0; i < n; i++) { const d = Math.hypot(E[i].x - x, E[i].y - y); if (d < Math.max(40, casa[i].t * 0.62) && d < dm) { dm = d; k = i; } }
+    // cuenta donde está el charm y también su sitio (si el cursor lo acaba de apartar, el clic igual lo encuentra)
+    for (let i = 0; i < n; i++) { const d = Math.min(Math.hypot(E[i].x - x, E[i].y - y), E[i].hx == null ? 1e9 : Math.hypot(E[i].hx - x, E[i].hy - y) + 6); if (d < Math.max(56, casa[i].t * 0.8) && d < dm) { dm = d; k = i; } }
     onda(x, y);
     if (k >= 0) { E[k].vr += 9; E[k].vy -= 220; if (op.alElegir) op.alElegir(lista[k], { x: E[k].x, y: E[k].y, t: casa[k].t }); }
     else if (op.alElegir) op.alElegir(null);
@@ -257,6 +261,7 @@ export function crear(cont, op) {
     pausa(v) { pausado = !!v; if (pausado) { cancelAnimationFrame(raf); raf = 0; } else andar(); },
     medir() { medir(); },
     estado() { return { cuadros: rend.info.render.frame, visible, pausado, n, W, H }; },
+    posiciones() { return E.map((e, i) => ({ x: e.x, y: e.y, n: lista[i].n })); },
     destruir() {
       cancelAnimationFrame(raf); if (io) io.disconnect(); document.removeEventListener('visibilitychange', vis); removeEventListener('resize', alMedir);
       zona.removeEventListener('pointermove', mover); zona.removeEventListener('pointerleave', salir); zona.removeEventListener('click', tocar);

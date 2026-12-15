@@ -25,7 +25,7 @@
           x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
         });
         if (x1 < x0) return null;
-        return { x: x0 - b.left - 6, y: y0 - b.top - 6, w: x1 - x0 + 12, h: y1 - y0 + 12, techo: 70, suelo: 44 };
+        return { x: x0 - b.left - 6, y: y0 - b.top - 6, w: x1 - x0 + 12, h: y1 - y0 + 12, techo: 70, suelo: 44, pliegue: CORTA() && window.innerWidth >= 360 ? window.innerHeight - b.top - (window.scrollY || 0) : 0 };
       }
       function aro(W, H) { // dónde se cierra la pulsera al bajar
         if (ANCHO.matches) return { cx: W * 0.73, cy: H * 0.56, rx: Math.min(W * 0.21, 360), ry: Math.min(H * 0.34, 310) };
@@ -42,8 +42,9 @@
         elegido = c;
         $('#ficha-p').textContent = '[ ' + soles(c.p) + ' ]';
         $('#ficha-n').textContent = (window.LS_nombre ? window.LS_nombre(c.n) : c.n);
-        $('#ficha-g').textContent = c.col ? 'Colgante. Va en un eslabón de tu pulsera.' : 'Charm. Ocupa un eslabón de tu pulsera.';
-        $('#ficha-b').hidden = false; $('#ficha-b').textContent = 'Ponerlo en mi pulsera'; $('#ficha-v').hidden = true;
+        var cat = window.LS_pulsera && window.LS_pulsera.catalogo, prod = cat && cat.porH[c.ph], agot = !!cat && (!prod || !cat.hay(prod));
+        $('#ficha-g').textContent = agot ? '(out of stock) Se agotó por ahora. Escríbenos y te avisamos cuando vuelva.' : c.col ? 'Colgante. Va en un eslabón de tu pulsera.' : 'Charm. Ocupa un eslabón de tu pulsera.';
+        $('#ficha-b').hidden = agot; $('#ficha-b').textContent = window.LS_pulsera && window.LS_pulsera.estado.modo === 'charms' ? 'Sumarlo a mis charms' : 'Ponerlo en mi pulsera'; $('#ficha-v').hidden = true;
         ficha.hidden = false;
         var W = hero.clientWidth, H = hero.clientHeight, fw = ficha.offsetWidth, fh = ficha.offsetHeight;
         var sep = pos.t * 0.75 + 14, x = pos.x + sep; if (x + fw > W - 10) x = pos.x - sep - fw;
@@ -61,15 +62,15 @@
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrar(); });
       $('#ficha-b').addEventListener('click', function () {
         var P = window.LS_pulsera, c = elegido; if (!P || !c) return;
-        if (P.estado.sl.indexOf(null) < 0) { $('#ficha-g').textContent = 'Tu pulsera ya está llena. Quita un charm o súbele la talla.'; $('#ficha-b').hidden = true; $('#ficha-v').hidden = false; return; }
-        P.poner(c.ph);
-        $('#ficha-g').textContent = 'Listo, ya está en tu pulsera.';
-        $('#ficha-b').hidden = true; $('#ficha-v').hidden = false; $('#ficha-v').focus({ preventScroll: true });
+        var r = P.agregar(c.ph);
+        $('#ficha-g').textContent = r.msg;
+        $('#ficha-b').hidden = true; $('#ficha-v').hidden = false; $('#ficha-v').textContent = P.estado.modo === 'charms' ? 'Ver mis charms' : 'Ver mi pulsera'; if (r.ok) $('#ficha-v').focus({ preventScroll: true });
       });
       $('#ficha-v').addEventListener('click', cerrar);
 
       /* ---- carga: WebGL solo en escritorio; en celular, con movimiento reducido o sin WebGL, la versión liviana (sin three.js) ---- */
-      function atlasEsc() { return 'assets/charms/atlas-' + (flot.clientWidth * Math.min(window.devicePixelRatio || 1, 2) > 3000 ? '512' : '384'); }
+      // el atlas justo para la pantalla: en pantallas de densidad 1 hasta 1600 px el de 192 ya da la misma nitidez (cada charm se dibuja a ≤ 160 px)
+      function atlasEsc() { var px = flot.clientWidth * Math.min(window.devicePixelRatio || 1, 2); return 'assets/charms/atlas-' + (px > 3000 ? '512' : px > 1600 ? '384' : '192'); }
       // AVIF pesa la mitad; si el navegador no lo abre, WebP
       function mejor(base) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(base + '.avif'); }; im.onerror = function () { ok(base + '.webp'); }; im.src = base + '.avif'; }); }
       function liviana(datos, quieto, seQueda) {
@@ -90,7 +91,7 @@
       var st = null;
       function alBajar() { // de sueltos a pulsera cerrada: el hero se queda fijo hasta que el aro cierra a la vista
         if (st) return;
-        st = ScrollTrigger.create({ trigger: hero, start: 'top top', end: function () { return '+=' + Math.round(innerHeight * 0.7); }, pin: true, pinSpacing: true, anticipatePin: 1, scrub: true,
+        st = ScrollTrigger.create({ trigger: hero, start: 'top top', end: function () { return '+=' + Math.round(innerHeight * 0.7); }, refreshPriority: 2, pin: true, pinSpacing: true, anticipatePin: 1, scrub: true,
           onUpdate: function (s) { var p = Math.min(1, s.progress / 0.72); vivo && vivo.orden(p * 1.1); hero.style.setProperty('--orden', p.toFixed(3)); if (s.progress > 0.3) cerrar(); } });
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { vivo && vivo.medir(); });
       }
@@ -124,12 +125,15 @@
       if ('requestIdleCallback' in window) requestIdleCallback(ir, { timeout: 400 }); else setTimeout(ir, 120);
     })();
 
+    /* ---- pantallas cortas de celular (≤ 759 px de alto): el hero reparte los charms sin que el borde inferior corte ninguno ---- */
+    function CORTA() { return !ANCHO.matches && window.innerHeight < 760; }
+
     /* ---- regalos: en celular, al elegir para quién, la etiqueta sube a la vista (antes quedaba bajo la barra fija) ---- */
     (function () {
       var q = $('.quien'), z = $('.etiqueta-zona'); if (!q || !z) return;
       q.addEventListener('click', function (e) {
         if (!e.target.closest('[data-q]') || ANCHO.matches) return;
-        setTimeout(function () { var r = z.getBoundingClientRect(); var e = $('#etiqueta').getBoundingClientRect(), bt = $('#reg-pedir').getBoundingClientRect(), libre = innerHeight - 84, y = bt.bottom > libre ? bt.bottom - libre + 12 : (e.top < 70 ? e.top - 70 : 0); if (y) scrollBy({ top: y, behavior: A.REDUCE ? 'auto' : 'smooth' }); }, 420);
+        setTimeout(function () { var r = z.getBoundingClientRect(); var e = $('#etiqueta').getBoundingClientRect(), bt = $('#reg-cargar').getBoundingClientRect(), pd = $('#reg-pedir').getBoundingClientRect(), libre = innerHeight - 84, y = bt.bottom > libre ? Math.max(pd.bottom - libre + 12, Math.min(bt.bottom - libre + 12, pd.top - 12)) : (e.top < 70 ? e.top - 70 : 0); if (y) scrollBy({ top: y, behavior: A.REDUCE ? 'auto' : 'smooth' }); }, 420);
       });
     })();
 
@@ -153,6 +157,14 @@
     })();
 
     /* ================= 3 · HISTORIAS EN SCROLL + TIENDA ================= */
+    (function () { // frases numeradas y fotos de cajas: salen de config/ si está bien escrito
+      var CF = window.LS_CONFIG || {}, fr = Array.isArray(CF.frases) ? CF.frases : [];
+      $$('.frase[data-frase]').forEach(function (f) { var c = fr[+f.dataset.frase]; if (!c || !Array.isArray(c.opciones)) return;
+        var t = c.opciones[(c.usar | 0) - 1] || c.opciones[0]; if (typeof t !== 'string') return; t = t.replace(/^\s*\[PROPUESTA\]\s*/i, '').trim(); if (t) f.querySelector('span').textContent = t; });
+      var cj = CF.cajas || {}, esc = $('#esc-cajas');
+      ['1', '2'].forEach(function (k) { var im = $('img[data-caja="' + k + '"]'); if (im && typeof cj['foto' + k] === 'string' && cj['foto' + k].trim()) im.alt = cj['foto' + k].trim(); });
+      if (esc && (cj.fondo === 'vino' || cj.fondo === 'rosa')) { esc.classList.remove('campo-rojo'); esc.classList.add(cj.fondo === 'vino' ? 'campo-vino' : 'campo-rosa'); }
+    })();
     (function () {
       if (!MOV) return;
       A.mm.add({ ancho: '(min-width:900px)', chico: '(max-width:899px)' }, function (ctx) {
@@ -167,10 +179,19 @@
           if (vent.classList.contains('vent--estrella')) G.fromTo(vent, { scale: 0.5, rotation: -35 }, { scale: 1, rotation: 0, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 95%', end: 'top 35%', scrub: 0.4 } });
           else G.fromTo(vent, { clipPath: 'inset(16% 16% 16% 16% round 2.4rem)' }, { clipPath: 'inset(0% 0% 0% 0% round 0.85rem)', ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 96%', end: 'top 48%', scrub: 0.4 } });
         });
-        // la frase gigante cruza de lado entre las fotos
-        G.fromTo('.cruza__t', { xPercent: 3 }, { xPercent: -47, ease: 'none', scrollTrigger: { trigger: '.cruza', start: 'top bottom', end: 'bottom top', scrub: 0.4 } });
-        $$('.esc__rot, .capa figcaption').forEach(function (r) { G.from(r, { opacity: 0, x: -14, duration: A.T.est, ease: A.SUAVE, scrollTrigger: { trigger: r, start: 'top 90%', once: true } }); });
-        $$('.hist .titulo, .tienda .titulo, .esc__txt').forEach(function (t) { G.from(t, { opacity: 0, y: 26, duration: A.T.len, ease: A.SUAVE, scrollTrigger: { trigger: t, start: 'top 86%', once: true } }); });
+        // la frase grande: dos renglones que se cruzan despacio, siempre enteros dentro de la pantalla
+        var lineas = $$('.cruza__l'), aire = function (l) { return Math.max(0, (innerWidth - l.offsetWidth) / 2 - parseFloat(getComputedStyle(l.parentNode).paddingLeft || 0)); };
+        lineas.forEach(function (l, i) { var d = i % 2 ? 1 : -1;
+          G.fromTo(l, { x: function () { return d * aire(l); } }, { x: function () { return -d * aire(l); }, ease: 'sine.inOut', scrollTrigger: { trigger: '.cruza', start: 'top 92%', end: 'bottom 8%', scrub: 0.9, invalidateOnRefresh: true } }); });
+        G.fromTo('.cruza .estrella', { rotation: -90 }, { rotation: 180, ease: 'none', scrollTrigger: { trigger: '.cruza', start: 'top bottom', end: 'bottom top', scrub: 0.9 } });
+        // el título de las historias: entra renglón por renglón y después cada renglón deriva hacia su lado, sin salirse
+        var hl = $$('.hist__l'), holg = function (l) { return Math.max(0, Math.min(innerWidth * 0.14, l.parentNode.clientWidth - l.offsetWidth)); };
+        if (hl.length) { G.from(hl, { yPercent: 60, opacity: 0, duration: A.T.len, ease: A.SUAVE, stagger: 0.12, scrollTrigger: { trigger: '.hist__cab', start: 'top 84%', once: true } });
+          hl.forEach(function (l, i) { G.fromTo(l, { x: function () { return i ? holg(l) : 0; } }, { x: function () { return i ? 0 : holg(l); }, ease: 'none', scrollTrigger: { trigger: '.hist__cab', start: 'top 80%', end: 'bottom top', scrub: 0.8, invalidateOnRefresh: true } }); });
+          G.fromTo('.hist__t .voz', { rotation: -7 }, { rotation: -1, ease: 'none', scrollTrigger: { trigger: '.hist__cab', start: 'top 80%', end: 'bottom top', scrub: 0.8 } }); }
+        $$('.esc__rot').forEach(function (r) { G.from(r, { opacity: 0, x: -14, duration: A.T.est, ease: A.SUAVE, scrollTrigger: { trigger: r, start: 'top 90%', once: true } }); });
+        $$('.capa .frase:not(.frase--bajo)').forEach(function (r) { G.from(r, { opacity: 0, y: 14, scale: 0.9, duration: A.T.est, ease: A.CLIC, scrollTrigger: { trigger: r.parentNode, start: 'top 62%', once: true } }); });
+        $$('.tienda .titulo, .esc__txt').forEach(function (t) { G.from(t, { opacity: 0, y: 26, duration: A.T.len, ease: A.SUAVE, scrollTrigger: { trigger: t, start: 'top 86%', once: true } }); });
         G.from('.tienda__datos div', { opacity: 0, y: 16, duration: A.T.est, ease: A.SUAVE, stagger: 0.09, scrollTrigger: { trigger: '.tienda__datos', start: 'top 86%', once: true } });
       });
     })();

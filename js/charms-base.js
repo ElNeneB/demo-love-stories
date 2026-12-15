@@ -6,6 +6,7 @@ export function repartir(n, W, H, evitar) {
   const azar = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   // si el texto ocupa casi todo el ancho (celular), los charms viven solo en la zona libre de abajo
   let y0 = 0; const suelo = (evitar && evitar.suelo) || 0;
+  const pliegue = (evitar && evitar.pliegue) || 0; // borde de abajo de la primera pantalla (solo pantallas cortas)
   if (evitar && evitar.w > W * 0.7) { y0 = Math.min(H * 0.8, evitar.y + evitar.h + 14); evitar = null; }
   const Hz = H - y0;
   // el tamaño sale del espacio que de verdad queda libre (pantalla menos el bloque de texto), para que quepan sin pisarse
@@ -52,6 +53,11 @@ export function repartir(n, W, H, evitar) {
         if (d) { q.x += d[1] * d[0]; q.y += d[2] * d[0]; } } }
     q.x = Math.max(q.t * 0.45, Math.min(W - q.t * 0.45, q.x));
     q.y = Math.max(Math.max(tch, y0) + q.t * 0.5, Math.min(H - suelo - q.t * 0.45, q.y));
+    // que el borde de la primera pantalla no parta a nadie: sube entero o baja entero (lo más cerca)
+    if (pliegue && q.y + q.t * 0.66 > pliegue - 6 && q.y - q.t * 0.66 < pliegue + 6) { // 0,66: medida con su giro y su vaivén
+      const arriba = pliegue - 14 - q.t * 0.66, abajo = pliegue + 14 + q.t * 0.66;
+      q.y = (q.y < pliegue && arriba >= Math.max(tch, y0) + q.t * 0.5) ? arriba : abajo;
+    }
   };
   for (let it = 0; it < 260; it++) {
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {

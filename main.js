@@ -30,6 +30,7 @@
   var NOMBRES = { 'Suerte/Lucky': 'Suerte', 'Best Friends/BFF': 'Best Friends', 'BFF/Best Friends': 'Best Friends', 'Micrófono/Canto': 'Micrófono', 'Teclado/Piano': 'Piano', 'Dry Martini / Copa': 'Dry Martini', 'Febuary / Febrero': 'Febrero', 'Cassete': 'Casete',
     'MI OTRA MITAD/Corazón imantado · Derecha': 'Mi otra mitad · derecha', 'MI OTRA MITAD/Corazón imantado · Izquierda': 'Mi otra mitad · izquierda', 'FAMILIA': 'Familia' };
   function nombre(n) {
+    if (window.LS_BUSCA) return window.LS_BUSCA.par(n).es;
     if (NOMBRES[n]) return NOMBRES[n];
     if (n.indexOf('/') > 0) { var p = n.split('/'); return p[p.length - 1].trim(); }
     return n;
@@ -139,7 +140,8 @@
 
   /* ================= ARRANQUE ================= */
   var modulos = [];                       // cada sección se registra aquí
-  window.LS_registrar = function (f) { modulos.push(f); };
+  var arrancado = false;
+  window.LS_registrar = function (f) { if (arrancado) { try { f(API); } catch (e) { console.error(e); } } else modulos.push(f); };
   function arrancar() {
     menu(); progreso(); cursor();
     var bajo = function () { html.classList.toggle('es-bajo', scrollY > 48); }; addEventListener('scroll', bajo, { passive: true }); bajo();
@@ -149,6 +151,7 @@
       document.fonts.ready.then(una); setTimeout(una, 700);
     } else listos();
     modulos.forEach(function (f) { try { f(API); } catch (e) { console.error(e); } });
+    arrancado = true;
     imanes(); pulsaciones();
     if (G) addEventListener('load', function () { ScrollTrigger.refresh(); });
   }
@@ -167,35 +170,67 @@
     var huecosEl = $('#huecos'), aro = $('#aro'), bandeja = $('#bandeja'), pest = $('#pestanas');
     if (!D) { bandeja.innerHTML = '<p class="bandeja__vacio">No pudimos cargar los charms. Escríbenos y la armamos contigo por WhatsApp.</p>'; return; }
 
+    var MIN = 14, MAX = 24, AJ = 2, TIENDA = 'https://lovestories.com.pe';
     var IMG = function (st, t) { return 'assets/productos/' + st + '-t-' + (t || 400) + '.webp'; };
     var porH = {}; D.productos.forEach(function (p) { porH[p.h] = p; });
     var BASE = { plata: porH['charm-base-plata-unitario'], oro: porH['charm-base-oro-brillante-unitario'] };
     var P_BASE = BASE.plata ? BASE.plata.p : 4;
-    // charms que entran en un eslabón (sin accesorios, bases ni dobles: los dobles ocupan dos y se piden por WhatsApp)
-    var CHARMS = D.productos.filter(function (p) { return (p.k === 'eslabon' || p.k === 'colgante') && !/doble/i.test(p.tt) && p.d !== false; });
-    var COLS = D.colecciones.filter(function (c) { return ['playa', 'accesorios', 'charms-dobles'].indexOf(c.h) < 0; })
-      .map(function (c) { return { h: c.h, t: c.t, items: CHARMS.filter(function (p) { return p.c.indexOf(c.h) >= 0; }) }; })
+    function esDoble(p) { return !!p && (p.e === 2 || /doble/i.test(p.tt)); }
+    function ancho(h) { return esDoble(porH[h]) ? 2 : 1; }
+    function hay(p) { return !!p && p.d !== false; }
+    var par = window.LS_BUSCA ? window.LS_BUSCA.par : function (x) { return { es: window.LS_nombre(x), orig: '' }; };
+    function nom(p) { return par(p.n).es; }
+    function nomPedido(p) { var d = par(p.n), o = d.orig && p.n.indexOf('/') > 0 ? p.n.split('/')[0].trim() : d.orig; return d.es + (o && o.toLowerCase() !== d.es.toLowerCase() ? ' (' + o + ')' : ''); }
+    // charms del configurador: eslabones, colgantes y dobles. Los agotados se ven (en gris) pero no se pueden agregar.
+    var CHARMS = D.productos.filter(function (p) { return p.k === 'eslabon' || p.k === 'colgante'; });
+    var enStock = function (a, b) { return (hay(a) ? 0 : 1) - (hay(b) ? 0 : 1); };
+    var COLS = D.colecciones.filter(function (c) { return ['playa', 'accesorios', 'todos-los-charms'].indexOf(c.h) < 0; })
+      .map(function (c) { return { h: c.h, t: c.t, items: CHARMS.filter(function (p) { return p.c.indexOf(c.h) >= 0; }).sort(enStock) }; })
       .filter(function (c) { return c.items.length > 0; });
+    COLS.unshift({ h: 'todos-los-charms', t: 'Todos los charms', items: CHARMS.slice().sort(enStock) });
+    var BUSCA = window.LS_BUSCA ? window.LS_BUSCA.crear(CHARMS) : null;
 
-    var E = { cm: 16, aj: 2, base: 'plata', sl: [], meta: 0, col: COLS.length ? COLS[0].h : '', q: '', pag: 1 };
+    /* estado. sl: un lugar por eslabón → null (base), el charm, o '>' (segunda mitad de un charm doble). su: charms sueltos del modo "ya tengo mi pulsera" */
+    var E = { modo: 'pulsera', cm: 16, base: 'plata', sl: [], su: [], meta: 0, col: 'todos-los-charms', q: '', pag: 1 };
     try { var g = JSON.parse(localStorage.getItem('ls_pulsera') || 'null');
-      if (g && g.cm >= 14 && g.cm <= 21) { E.cm = g.cm; E.aj = g.aj === 3 ? 3 : 2; E.base = g.base === 'oro' ? 'oro' : 'plata'; E.sl = (g.sl || []).map(function (h) { return porH[h] ? h : null; }); }
+      if (g && g.cm >= MIN && g.cm <= MAX) {
+        E.cm = g.aj === 3 ? Math.min(MAX, g.cm + 1) : g.cm;            // las "sueltas" de la v2 conservan su cantidad de eslabones
+        E.base = g.base === 'oro' ? 'oro' : 'plata'; E.modo = g.modo === 'charms' ? 'charms' : 'pulsera';
+        E.sl = (g.sl || []).map(function (h) { return h === '>' || porH[h] ? h : null; });
+        // cada doble necesita su segunda mitad ('>') justo después; lo que no cuadra se suelta
+        for (var i0 = 0; i0 < E.sl.length; i0++) { var h0 = E.sl[i0];
+          if (h0 === '>') E.sl[i0] = null;
+          else if (h0 && ancho(h0) === 2) { if (i0 + 1 < E.sl.length && (E.sl[i0 + 1] === '>' || E.sl[i0 + 1] === null)) { E.sl[i0 + 1] = '>'; i0++; } else E.sl[i0] = null; } }
+        E.su = (g.su || []).filter(function (x) { return x && porH[x.h] && x.c > 0; }).map(function (x) { return { h: x.h, c: Math.min(99, x.c | 0) }; });
+      }
     } catch (e) {}
-    function n() { return E.cm + E.aj; }
+    function n() { return E.cm + AJ; }
+    function esCharm(x) { return !!x && x !== '>'; }
+    function cabeza(i) { return E.sl[i] === '>' ? i - 1 : i; }
+    function cabe(sl, i, w) { return i >= 0 && sl[i] === null && (w === 1 || (i + 1 < sl.length && sl[i + 1] === null)); }
+    function lugar(sl, w, desde) { // el sitio libre más cercano a "desde" donde entra una pieza de ancho w
+      var N = sl.length; if (desde < 0 || desde >= N) desde = 0;
+      for (var k = 0; k < N; k++) { if (cabe(sl, desde + k, w) && desde + k < N) return desde + k; if (k && cabe(sl, desde - k, w)) return desde - k; }
+      return -1;
+    }
+    function fijar(sl, i, h) { sl[i] = h; if (ancho(h) === 2) sl[i + 1] = '>'; }
+    function soltar(sl, i) { if (sl[i] === '>') i--; var h = sl[i]; if (!esCharm(h)) return null; sl[i] = null; if (ancho(h) === 2) sl[i + 1] = null; return h; }
     function ajustarLargo() {
-      var N = n(), fuera = [];
+      var N = n(), fuera = [], sob = [];
       while (E.sl.length < N) E.sl.push(null);
       if (E.sl.length > N) {
-        var sobran = E.sl.splice(N).filter(Boolean);
-        sobran.forEach(function (h) { var i = E.sl.indexOf(null); if (i >= 0) E.sl[i] = h; else fuera.push(porH[h].n); });
+        if (E.sl[N] === '>') { sob.push(E.sl[N - 1]); E.sl[N - 1] = null; }      // un doble partido por el corte
+        E.sl.splice(N).forEach(function (h) { if (esCharm(h)) sob.push(h); });
+        sob.forEach(function (h) { var i = lugar(E.sl, ancho(h), 0); if (i >= 0) fijar(E.sl, i, h); else fuera.push(nom(porH[h])); });
       }
-      if (E.meta >= N || E.sl[E.meta]) E.meta = E.sl.indexOf(null);
+      if (E.meta >= N || E.meta < 0 || E.sl[E.meta] !== null) E.meta = E.sl.indexOf(null);
       return fuera;
     }
-    function guardar() { try { localStorage.setItem('ls_pulsera', JSON.stringify({ cm: E.cm, aj: E.aj, base: E.base, sl: E.sl })); } catch (e) {} }
+    function guardar() { try { localStorage.setItem('ls_pulsera', JSON.stringify({ cm: E.cm, base: E.base, sl: E.sl, su: E.su, modo: E.modo })); } catch (e) {} }
 
-    /* ---- aviso para lector de pantalla (uno solo, con retraso) ---- */
+    /* ---- avisos: uno para lector de pantalla (con retraso) y uno visible ---- */
     var avisoT; function aviso(t) { clearTimeout(avisoT); avisoT = setTimeout(function () { $('#aviso').textContent = t; }, 600); }
+    function rechazo(t) { aviso(t); if (window.LS_toast) window.LS_toast(t); if (MOV) G.fromTo(E.modo === 'charms' ? $('#sueltos') : aro, { x: -7 }, { x: 0, duration: 0.45, ease: 'elastic.out(1,0.3)', overwrite: true }); }
     function plural(k, uno, varios) { return k + ' ' + (k === 1 ? uno : varios); }
 
     /* ---- geometría: eslabones repartidos a distancia igual sobre un óvalo ---- */
@@ -218,16 +253,26 @@
     var geo = null;
     function hueco(i) { return huecosEl.children[i]; }
     function pintarHueco(i) {
-      var li = hueco(i), h = E.sl[i], p = h ? porH[h] : null, b = li.firstChild;
-      li.classList.toggle('es-lleno', !!p); li.classList.toggle('es-meta', i === E.meta && !p);
-      b.setAttribute('aria-label', 'Eslabón ' + (i + 1) + ': ' + (p ? p.n + ', ' + soles(p.p).replace(' ', ' ') + '. Toca para quitarlo' : 'vacío' + (i === E.meta ? ', aquí va tu próximo charm' : '')));
+      var li = hueco(i); if (!li) return; var x = E.sl[i], p = esCharm(x) ? porH[x] : null, cola = x === '>', b = li.firstChild, dob = !!p && ancho(x) === 2;
+      li.classList.toggle('es-lleno', !!p || cola); li.classList.toggle('es-cola', cola); li.classList.toggle('es-doble', dob);
+      li.classList.toggle('es-meta', i === E.meta && x === null); li.classList.toggle('es-agotado', !!p && !hay(p));
+      var dueno = cola ? porH[E.sl[i - 1]] : p;
+      b.setAttribute('aria-label', 'Eslabón ' + (i + 1) + ': ' + (dueno ? nom(dueno) + (cola ? ' (segunda mitad del charm doble)' : ', ' + soles(dueno.p).replace('\u00a0', ' ') + (dob ? ', ocupa 2 eslabones' : '') + (hay(dueno) ? '' : ', agotado')) + '. Enter lo quita, las flechas lo mueven' : 'vacío' + (i === E.meta ? ', aquí va tu próximo charm' : '')));
       var base = b.querySelector('.hueco__base'), ch = b.querySelector('.hueco__charm');
       var bsrc = BASE[E.base] ? IMG(BASE[E.base].i) : ''; if (base.getAttribute('src') !== bsrc) base.setAttribute('src', bsrc);
       if (p) {
-        if (!ch) { ch = new Image(); ch.className = 'hueco__charm'; ch.alt = ''; b.appendChild(ch); }
+        if (!ch) { ch = new Image(); ch.className = 'hueco__charm'; ch.alt = ''; ch.draggable = false; b.appendChild(ch); }
         if (ch.getAttribute('src') !== IMG(p.i)) ch.src = IMG(p.i);
-        ch.classList.toggle('es-colgante', p.k === 'colgante');
-        if (G && geo && geo.pts[i]) { if (p.k === 'colgante') { ch._r = -geo.pts[i].r; G.set(ch, { xPercent: -50, x: 0, rotation: ch._r, transformOrigin: '50% ' + (geo.s * 0.36).toFixed(1) + 'px' }); } else { ch._r = 0; G.set(ch, { clearProps: 'transform' }); } }
+        ch.classList.toggle('es-colgante', p.k === 'colgante' && !dob); ch.classList.toggle('es-doble', dob);
+        if (G && geo && geo.pts[i]) {
+          var pt = geo.pts[i];
+          if (dob && geo.pts[i + 1]) { // una sola pieza centrada entre sus dos eslabones, siguiendo la curva
+            var q = geo.pts[i + 1], rad = -pt.r * Math.PI / 180, dx = (q.x - pt.x) / 2, dy = (q.y - pt.y) / 2, giro = q.r - pt.r; if (giro > 180) giro -= 360; if (giro < -180) giro += 360;
+            ch._r = Math.abs(giro) > 90 ? 0 : giro / 2;
+            G.set(ch, { xPercent: -50, x: dx * Math.cos(rad) - dy * Math.sin(rad), y: dx * Math.sin(rad) + dy * Math.cos(rad), rotation: ch._r, transformOrigin: '50% ' + (geo.s * 0.4).toFixed(1) + 'px' });
+          } else if (p.k === 'colgante') { ch._r = -pt.r; G.set(ch, { xPercent: -50, x: 0, y: 0, rotation: ch._r, transformOrigin: '50% ' + (geo.s * 0.36).toFixed(1) + 'px' }); }
+          else { ch._r = 0; G.set(ch, { clearProps: 'transform' }); }
+        }
       } else if (ch) ch.remove();
     }
     function dibujar(anima) {
@@ -235,7 +280,7 @@
       while (huecosEl.children.length > N) huecosEl.lastChild.remove();
       while (huecosEl.children.length < N) {
         var li = document.createElement('li'); li.className = 'hueco';
-        li.innerHTML = '<button type="button" class="hueco__b" data-accion="eslabon"><img class="hueco__base" alt="" width="120" height="100"></button>';
+        li.innerHTML = '<button type="button" class="hueco__b" data-accion="eslabon"><img class="hueco__base" alt="" width="120" height="100" draggable="false"></button>';
         huecosEl.appendChild(li); li._nuevo = true;
       }
       for (var i = 0; i < N; i++) {
@@ -248,140 +293,324 @@
       }
     }
 
-    /* ---- total con contador animado ---- */
-    var cuentaObj = { v: 0 }, totalEl = $('#aro-total');
+    /* ---- cuentas ---- */
     function totales() {
-      var ch = E.sl.filter(Boolean).map(function (h) { return porH[h]; }), vac = n() - ch.length;
-      var sum = ch.reduce(function (a, p) { return a + p.p; }, 0);
-      return { ch: ch, vac: vac, sum: sum, total: sum + vac * P_BASE };
+      if (E.modo === 'charms') {
+        var lista = [], sum = 0, agot = [];
+        E.su.forEach(function (x) { var p = porH[x.h]; for (var k = 0; k < x.c; k++) lista.push(p); if (hay(p)) sum += p.p * x.c; else agot.push(p); });
+        return { modo: 'charms', ch: lista, vac: 0, sum: sum, total: sum, agot: agot };
+      }
+      var ch = [], ag = [], vac = 0, s2 = 0;
+      E.sl.forEach(function (h) { if (h === null) vac++; else if (h !== '>') { var p = porH[h]; ch.push(p); if (hay(p)) s2 += p.p; else { ag.push(p); vac += ancho(h); } } });
+      return { modo: 'pulsera', ch: ch, vac: vac, sum: s2, total: s2 + vac * P_BASE, agot: ag };
     }
+    /* link de carrito de la tienda (Shopify): variantes reales y cantidades. No se piden datos de pago aquí. */
+    function pago(t) {
+      var cant = {}, orden = [], malo = '';
+      function sumar(p, c) { if (!p.v) { malo = malo || (nom(p) + ' tiene varias versiones'); return; } if (!cant[p.v]) { cant[p.v] = 0; orden.push(p.v); } cant[p.v] += c; }
+      if (t.agot.length) return { ok: false, por: (t.agot.length === 1 ? nom(t.agot[0]) + ' está agotado' : 'Hay charms agotados') + ': quítalo para pagar con tarjeta, o pídelo por WhatsApp.' };
+      if (E.modo === 'charms') { if (!E.su.length) return { ok: false, por: 'Elige al menos un charm para pagar con tarjeta.' }; E.su.forEach(function (x) { sumar(porH[x.h], x.c); }); }
+      else { t.ch.forEach(function (p) { sumar(p, 1); }); var b = BASE[E.base]; if (t.vac) { if (b && hay(b)) sumar(b, t.vac); else malo = malo || 'los eslabones base no están en la tienda en línea'; } }
+      if (malo) return { ok: false, por: 'Este pedido va por WhatsApp: ' + malo + '.' };
+      var nota = E.modo === 'charms' ? 'Pedido desde la web: solo charms.' : 'Pedido desde la web. Muñeca ' + E.cm + ' cm, ' + n() + ' eslabones, base ' + (E.base === 'oro' ? 'dorada' : 'plateada') + '. Orden: ' + (E.sl.map(function (h, i) { return esCharm(h) ? (i + 1) + (ancho(h) === 2 ? '-' + (i + 2) : '') + ' ' + porH[h].n : ''; }).filter(Boolean).join('; ') || 'sin charms');
+      return { ok: true, href: TIENDA + '/cart/' + orden.map(function (v) { return v + ':' + cant[v]; }).join(',') + '?storefront=true&note=' + encodeURIComponent(nota.slice(0, 900)) };
+    }
+    var cuentaObj = { v: 0 }, totalEl = $('#aro-total'), suTotal = $('#su-total');
     function pintarTotal(inst) {
-      var t = totales();
-      $('#aro-cuenta').textContent = plural(n(), 'eslabón', 'eslabones');
-      $('#aro-det').textContent = t.ch.length ? plural(t.ch.length, 'charm', 'charms') + (t.vac ? ' y ' + plural(t.vac, 'eslabón base', 'eslabones base') + ' a ' + soles(P_BASE) : ', pulsera completa') : plural(t.vac, 'eslabón base', 'eslabones base') + ' a ' + soles(P_BASE);
-      if (G && MOV && !inst) G.to(cuentaObj, { v: t.total, duration: 0.36, ease: 'power2.out', overwrite: true, onUpdate: function () { totalEl.textContent = soles(Math.round(cuentaObj.v)); }, onComplete: function () { totalEl.textContent = soles(t.total); } });
-      else { cuentaObj.v = t.total; totalEl.textContent = soles(t.total); }
-      $('#lectura').innerHTML = E.cm + '&nbsp;cm de muñeca son <b>' + plural(n(), 'eslabón', 'eslabones') + '</b>';
-      $('#nota-aro').hidden = t.ch.length > 0;
+      var t = totales(), solo = E.modo === 'charms', S = function (v) { return soles(v).replace('\u00a0', ' '); }, L;
+      if (solo) {
+        $('#su-cuenta').textContent = t.ch.length ? plural(t.ch.length, 'charm', 'charms') : 'Todavía sin charms';
+        $('#su-nota').hidden = t.ch.length > 0;
+        L = ['Hola Love Stories, vengo de la web. Ya tengo mi pulsera, quiero solo estos charms:', ''];
+        if (E.su.length) E.su.forEach(function (x) { var p = porH[x.h]; L.push('- ' + (x.c > 1 ? x.c + ' x ' : '') + nomPedido(p) + (hay(p) ? ' (' + S(p.p) + (x.c > 1 ? ' c/u' : '') + ')' : ' (agotado, ¿tienen otro parecido?)')); });
+        else L.push('Todavía no elijo, ¿me ayudan?');
+        L.push('', 'Total referencial: ' + S(t.total));
+      } else {
+        var dobles = t.ch.filter(esDoble).length;
+        $('#aro-cuenta').textContent = plural(n(), 'eslabón', 'eslabones');
+        $('#aro-det').textContent = t.ch.length ? plural(t.ch.length, 'charm', 'charms') + (dobles ? ' (' + (dobles === 1 ? '1 doble' : dobles + ' dobles') + ')' : '') + (t.vac ? ' y ' + plural(t.vac, 'eslabón base', 'eslabones base') + ' a ' + soles(P_BASE) : ', pulsera completa') : plural(t.vac, 'eslabón base', 'eslabones base') + ' a ' + soles(P_BASE);
+        $('#lectura').innerHTML = E.cm + '&nbsp;cm de muñeca son <b>' + plural(n(), 'eslabón', 'eslabones') + '</b>';
+        $('#nota-aro').hidden = t.ch.length > 0 && mueve < 0;
+        L = ['Hola Love Stories, vengo de la web. Quiero esta pulsera:', '', 'Muñeca: ' + E.cm + ' cm (' + plural(n(), 'eslabón', 'eslabones') + ')', 'Base: ' + (E.base === 'oro' ? 'dorada' : 'plateada')];
+        if (t.ch.length) { L.push('', 'Charms y su posición:'); E.sl.forEach(function (h, i) { if (!esCharm(h)) return; var p = porH[h], d = ancho(h) === 2;
+          L.push((i + 1) + (d ? '-' + (i + 2) : '') + '. ' + nomPedido(p) + (d ? ', doble' : '') + (hay(p) ? ' (' + S(p.p) + ')' : ' (agotado, ¿tienen otro parecido?)')); }); }
+        else L.push('', 'Todavía no elijo charms, ¿me ayudan?');
+        if (t.vac) L.push('', 'Eslabones base: ' + t.vac + ' x ' + S(P_BASE) + ' = ' + S(t.vac * P_BASE));
+        L.push('Total referencial: ' + S(t.total));
+      }
+      var el = solo ? suTotal : totalEl;
+      if (G && MOV && !inst) G.to(cuentaObj, { v: t.total, duration: 0.36, ease: 'power2.out', overwrite: true, onUpdate: function () { el.textContent = soles(Math.round(cuentaObj.v)); }, onComplete: function () { el.textContent = soles(t.total); } });
+      else { cuentaObj.v = t.total; el.textContent = soles(t.total); }
       $('#vaciar').hidden = t.ch.length === 0;
-      // el mismo texto es el mensaje de WhatsApp
-      var L = ['Hola Love Stories, vengo de la web. Quiero esta pulsera:', '', 'Muñeca: ' + E.cm + ' cm, ' + (E.aj === 2 ? 'a la medida' : 'suelta') + ' (' + plural(n(), 'eslabón', 'eslabones') + ')', 'Base: ' + (E.base === 'oro' ? 'dorada' : 'plateada')];
-      if (t.ch.length) { L.push('', 'Charms y su posición:'); E.sl.forEach(function (h, i) { if (h) L.push((i + 1) + '. ' + porH[h].n + ' (' + soles(porH[h].p).replace(' ', ' ') + ')'); }); }
-      else L.push('', 'Todavía no elijo charms, ¿me ayudan?');
-      if (t.vac) L.push('', 'Eslabones base: ' + t.vac + ' x ' + soles(P_BASE).replace(' ', ' ') + ' = ' + soles(t.vac * P_BASE).replace(' ', ' '));
-      L.push('Total referencial: ' + soles(t.total).replace(' ', ' '));
+      if (moverBtn) moverBtn.hidden = solo || t.ch.length === 0;
       $('#pedir').href = A.wa(L.join('\n'));
-      $$('.charm', bandeja).forEach(function (b) { b.classList.toggle('es-puesto', E.sl.indexOf(b.dataset.h) >= 0); });
+      $('#pedir').querySelector('span').textContent = solo ? 'Pídelos por WhatsApp' : 'Pídela por WhatsApp';
+      // tarjeta: el carrito de la tienda con todo cargado, o el motivo por el que este pedido va por WhatsApp
+      var pg = pago(t);
+      $$('.js-pagar').forEach(function (a) { if (pg.ok) { a.href = pg.href; a.removeAttribute('aria-disabled'); a.removeAttribute('tabindex'); } else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); a.setAttribute('tabindex', '0'); } a.dataset.por = pg.ok ? '' : pg.por; });
+      $$('.js-pagar-nota').forEach(function (x) { x.textContent = pg.ok ? '' : pg.por; x.hidden = pg.ok; }); // solo explica por qué la tarjeta no aplica
+      var puestos = {}; (solo ? E.su.map(function (x) { return x.h; }) : E.sl).forEach(function (h) { if (esCharm(h)) puestos[h] = 1; });
+      $$('.charm', bandeja).forEach(function (b) { b.classList.toggle('es-puesto', !!puestos[b.dataset.h]); });
     }
+    $$('.js-pagar').forEach(function (a) { var no = function (e) { if (a.getAttribute('aria-disabled') === 'true') { e.preventDefault(); if (window.LS_toast) window.LS_toast(a.dataset.por || 'Este pedido va por WhatsApp.'); } };
+      a.addEventListener('click', no); a.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') no(e); }); });
+
+    /* ---- charms sueltos (modo "ya tengo mi pulsera") ---- */
+    var suLista = $('#su-lista');
+    function pintarSueltos(nuevo, desde) {
+      suLista.innerHTML = E.su.map(function (x) { var p = porH[x.h];
+        return '<li><button type="button" class="suelto' + (hay(p) ? '' : ' es-agotado') + '" data-h="' + x.h + '" aria-label="' + nom(p).replace(/"/g, '') + (x.c > 1 ? ', ' + x.c + ' unidades' : '') + '. Quitar uno"><img src="' + IMG(p.i) + '" alt="" width="96" height="96" draggable="false">' + (x.c > 1 ? '<b>×' + x.c + '</b>' : '') + '<i aria-hidden="true">×</i></button></li>'; }).join('');
+      if (nuevo) { var b = suLista.querySelector('[data-h="' + nuevo + '"]'); if (b) { if (b.scrollIntoView) suLista.scrollLeft = suLista.scrollWidth; if (G) MOV ? G.fromTo(b, { scale: 0.5, rotation: -10 }, { scale: 1, rotation: 0, duration: A.T.est, ease: 'back.out(2.2)' }) : A.fundir(b); } }
+      if (window.LS_yaSync) window.LS_yaSync(nuevo, desde); // escena de "ya tengo mi pulsera" (js/ya-tengo.js)
+    }
+    function sumarSuelto(h, desde) {
+      var p = porH[h], x = E.su.filter(function (s) { return s.h === h; })[0];
+      var fin = function () { if (x) x.c = Math.min(99, x.c + 1); else E.su.push({ h: h, c: 1 }); pintarSueltos(h, window.LS_yaSync ? desde : null); guardar(); pintarTotal(); aviso(nom(p) + ' agregado. Llevas ' + plural(totales().ch.length, 'charm', 'charms') + '.'); };
+      var dest = $('#sueltos');
+      if (MOV && desde && dest.offsetParent && !window.LS_yaSync) { var a = desde.getBoundingClientRect(), b = dest.getBoundingClientRect(), v = desde.cloneNode(); v.className = 'vuela'; v.removeAttribute('loading'); v.style.width = a.width + 'px'; v.style.height = 'auto'; document.body.appendChild(v);
+        G.fromTo(v, { x: a.left, y: a.top, scale: 1 }, { x: b.left + b.width / 2 - a.width / 2, y: b.top + b.height * 0.6 - a.height / 2, scale: 0.7, rotation: 8, duration: 0.24, ease: 'power2.in', onComplete: function () { v.remove(); fin(); } });
+      } else fin();
+    }
+    function quitarSuelto(h) { var i = -1; E.su.forEach(function (x, k) { if (x.h === h) i = k; }); if (i < 0) return false;
+      if (--E.su[i].c <= 0) E.su.splice(i, 1); pintarSueltos(); guardar(); pintarTotal(); aviso('Quitaste ' + nom(porH[h]) + '.'); return true; }
+    suLista.addEventListener('click', function (e) { var b = e.target.closest('.suelto'); if (!b) return; var h = b.dataset.h; if (!quitarSuelto(h)) return;
+      var sig = suLista.querySelector('[data-h="' + h + '"]') || suLista.querySelector('.suelto'); if (sig && document.activeElement === document.body) sig.focus({ preventScroll: true }); });
 
     /* ---- poner y quitar ---- */
-    function siguienteMeta() { var i = E.sl.indexOf(null, E.meta); if (i < 0) i = E.sl.indexOf(null); var ant = E.meta; E.meta = i; if (ant >= 0 && hueco(ant)) pintarHueco(ant); if (i >= 0) pintarHueco(i); }
+    function siguienteMeta() { var i = E.sl.indexOf(null, Math.max(0, E.meta)); if (i < 0) i = E.sl.indexOf(null); var ant = E.meta; E.meta = i; if (ant >= 0 && hueco(ant)) pintarHueco(ant); if (i >= 0) pintarHueco(i); }
     function encajar(i) { // el clic: llega, se pasa y asienta
-      var ch = hueco(i).querySelector('.hueco__charm'); if (!ch || !G) return;
-      if (MOV) { var r0 = ch._r || 0; G.fromTo(ch, { scale: 1.32, rotation: r0 - 9, y: -10 }, { scale: 1, rotation: r0, y: 0, duration: A.T.est, ease: 'back.out(2.2)' });
+      var ch = hueco(i) && hueco(i).querySelector('.hueco__charm'); if (!ch || !G) return;
+      if (MOV) { var r0 = ch._r || 0; G.fromTo(ch, { scale: 1.32, rotation: r0 - 9 }, { scale: 1, rotation: r0, duration: A.T.est, ease: 'back.out(2.2)' });
         G.fromTo(hueco(i).firstChild, { scale: 0.9 }, { scale: 1, duration: A.T.est, ease: A.CLIC }); }
       else A.fundir(ch);
     }
-    function poner(h, i, desde) {
-      if (i == null || i < 0) i = E.meta;
-      if (i < 0) { aviso('Tu pulsera ya está completa. Toca un eslabón para cambiarlo.'); if (MOV) G.fromTo(aro, { x: -6 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.3)' }); return; }
-      var p = porH[h];
-      var fin = function () { E.sl[i] = h; pintarHueco(i); encajar(i); if (E.meta === i || E.meta < 0) { E.meta = i; siguienteMeta(); } guardar(); pintarTotal();
-        aviso(p.n + ' en el eslabón ' + (i + 1) + '. Total referencial ' + soles(totales().total).replace(' ', ' ') + '.'); };
-      if (MOV && desde) { // vuela desde la bandeja hasta su eslabón
+    /* poner(h): en el eslabón marcado. poner(h, i, null, true): exactamente en i, reemplazando lo que haya (arrastre). Devuelve true si entró. */
+    function poner(h, i, desde, forzar) {
+      var p = porH[h]; if (!p) return false;
+      if (!hay(p)) { rechazo(nom(p) + ' se agotó por ahora. Escríbenos y te avisamos cuando vuelva.'); return false; }
+      if (E.modo === 'charms') { sumarSuelto(h, desde); return true; }
+      var w = ancho(h), N = n(), nota = '';
+      if (forzar && i >= 0) { if (w === 2 && i + 1 >= N) i = N - 2; soltar(E.sl, i); if (w === 2) soltar(E.sl, i + 1); }
+      else if (w === 2) { var d = (i == null || i < 0) ? E.meta : i, j = cabe(E.sl, d, 2) ? d : lugar(E.sl, 2, d < 0 ? 0 : d);
+        if (j < 0) { rechazo(E.sl.indexOf(null) < 0 ? 'Tu pulsera ya está completa. Quita un charm o súbele la talla.' : 'Este charm ocupa 2 eslabones seguidos y no hay dos libres juntos. Mueve o quita un charm, o súbele la talla.'); return false; }
+        if (j !== d && d >= 0) nota = ' Va en los eslabones ' + (j + 1) + ' y ' + (j + 2) + ', donde hay dos libres juntos.'; i = j; }
+      else { if (i == null || i < 0 || E.sl[i] !== null) i = E.meta; if (i < 0 || E.sl[i] !== null) i = E.sl.indexOf(null);
+        if (i < 0) { rechazo('Tu pulsera ya está completa. Quita un charm o súbele la talla.'); return false; } }
+      E.sl[i] = h; if (w === 2) E.sl[i + 1] = '>';        // el lugar queda tomado ya (dos toques seguidos no chocan)
+      var fin = function () { if (E.sl[i] !== h) return; for (var k = 0; k < N; k++) pintarHueco(k); encajar(i); if (E.sl[E.meta] !== null || E.meta < 0) { E.meta = i; siguienteMeta(); } guardar(); pintarTotal();
+        aviso(nom(p) + ' en el eslabón ' + (i + 1) + (w === 2 ? ' y ' + (i + 2) : '') + '.' + nota + ' Total referencial ' + soles(totales().total).replace('\u00a0', ' ') + '.'); if (nota && window.LS_toast) window.LS_toast(nom(p) + ' ocupa 2 eslabones.' + nota); };
+      if (MOV && desde && aro.offsetParent) { // vuela desde la bandeja hasta su eslabón
         var a = desde.getBoundingClientRect(), b = hueco(i).getBoundingClientRect(), v = desde.cloneNode(); v.className = 'vuela'; v.removeAttribute('loading');
         v.style.width = a.width + 'px'; v.style.height = 'auto'; document.body.appendChild(v);
-        G.fromTo(v, { x: a.left, y: a.top, scale: 1 }, { x: b.left + b.width / 2 - a.width / 2, y: b.top + b.height / 2 - a.height / 2, scale: b.width / a.width, rotation: geo.pts[i].r, duration: 0.24, ease: 'power2.in', onComplete: function () { v.remove(); fin(); } });
+        G.fromTo(v, { x: a.left, y: a.top, scale: 1 }, { x: b.left + b.width / 2 - a.width / 2, y: b.top + b.height / 2 - a.height / 2, scale: b.width * w / a.width, rotation: geo.pts[i].r, duration: 0.24, ease: 'power2.in', onComplete: function () { v.remove(); fin(); } });
       } else fin();
+      return true;
     }
     function quitar(i) {
-      var h = E.sl[i]; if (!h) return; var ch = hueco(i).querySelector('.hueco__charm');
-      var fin = function () { E.sl[i] = null; var ant = E.meta; E.meta = i; if (ant >= 0) pintarHueco(ant); pintarHueco(i); guardar(); pintarTotal(); aviso('Quitaste ' + porH[h].n + '.'); };
-      if (G && ch) G.to(ch, MOV ? { scale: 0.5, opacity: 0, y: 12, duration: A.T.rap, ease: 'power2.in', onComplete: fin } : { opacity: 0, duration: 0.12, ease: 'none', onComplete: fin }); else fin();
+      i = cabeza(i); var h = E.sl[i]; if (!esCharm(h)) return; var ch = hueco(i).querySelector('.hueco__charm');
+      var fin = function () { if (E.sl[i] !== h) return; soltar(E.sl, i); E.meta = i; for (var k = 0; k < n(); k++) pintarHueco(k); guardar(); pintarTotal(); aviso('Quitaste ' + nom(porH[h]) + '.'); };
+      if (G && ch) G.to(ch, MOV ? { scale: 0.5, opacity: 0, duration: A.T.rap, ease: 'power2.in', onComplete: fin } : { opacity: 0, duration: 0.12, ease: 'none', onComplete: fin }); else fin();
     }
+    /* agregar desde fuera del configurador (hero, regalos): entra donde quepa. → { ok, msg } */
+    function agregar(h) {
+      var p = porH[h]; if (!p) return { ok: false, msg: 'Ese charm ya no está en la tienda. Pregunta por él en WhatsApp.' };
+      if (!hay(p)) return { ok: false, msg: 'Se agotó por ahora. Escríbenos y te avisamos cuando vuelva.' };
+      if (E.modo === 'charms') { sumarSuelto(h, null); return { ok: true, msg: 'Listo, ya está entre tus charms.' }; }
+      var w = ancho(h), i = lugar(E.sl, w, E.meta < 0 ? 0 : E.meta);
+      if (i < 0) return { ok: false, msg: E.sl.indexOf(null) < 0 ? 'Tu pulsera ya está llena. Quita un charm o súbele la talla.' : 'Este charm ocupa 2 eslabones seguidos y no hay dos libres juntos.' };
+      poner(h, i, null); return { ok: true, msg: 'Listo, ya está en tu pulsera.' };
+    }
+
+    /* ---- mover un charm ya puesto a otro eslabón (si el destino está ocupado, se intercambian) ---- */
+    function mover(a, b) {
+      a = cabeza(a); var h = E.sl[a]; if (!esCharm(h)) return false;
+      var w = ancho(h), N = n(), sl = E.sl.slice();
+      if (b < 0 || b >= N) return false; if (sl[b] === '>' && b - 1 !== a) b--; if (w === 2 && b + 1 >= N) b = N - 2; if (w === 2 && b === a + 1 && b + 1 >= N) return false;
+      if (b === a) return false;
+      soltar(sl, a);
+      var fuera = [], celdas = w === 2 ? [b, b + 1] : [b];
+      celdas.forEach(function (c) { var x = soltar(sl, c); if (x) fuera.push(x); });
+      fijar(sl, b, h);
+      var donde = [], ok = fuera.every(function (x) { var pos = lugar(sl, ancho(x), a); if (pos < 0) return false; fijar(sl, pos, x); donde.push(pos); return true; });
+      if (!ok) { rechazo('No hay dos eslabones libres juntos para intercambiarlos. Quita un charm primero.'); return false; }
+      E.sl = sl; if (E.sl[E.meta] !== null) E.meta = E.sl.indexOf(null);
+      for (var k = 0; k < N; k++) pintarHueco(k); encajar(b); donde.forEach(encajar); guardar(); pintarTotal(true);
+      aviso(nom(porH[h]) + ' ahora está en el eslabón ' + (b + 1) + (fuera.length ? ', y ' + fuera.map(function (x) { return nom(porH[x]); }).join(' y ') + ' cambió de lugar' : '') + '.');
+      return b;
+    }
+    function cercaXY(cx, cy) {
+      var mejor = -1, dm = 1e9;
+      for (var i = 0; i < huecosEl.children.length; i++) { var r = hueco(i).getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy); if (d < dm) { dm = d; mejor = i; } }
+      return dm < Math.max(70, geo.s * 1.25) ? mejor : -1;
+    }
+    function cerca(el) { var r = el.getBoundingClientRect(); return cercaXY(r.left + r.width / 2, r.top + r.height / 2); }
+    function marcar(i, w) { $$('.hueco.es-cerca', huecosEl).forEach(function (x) { x.classList.remove('es-cerca'); }); if (i < 0) return; if (w === 2 && i + 1 >= n()) i = n() - 2; hueco(i).classList.add('es-cerca'); if (w === 2 && hueco(i + 1)) hueco(i + 1).classList.add('es-cerca'); }
+
+    // escritorio: se agarra y se arrastra. Celular: toque largo → "ahora toca dónde va". Teclado: flechas.
+    var arr = null, tragar = false, lp = null, lpXY = null, mueve = -1, notaAro = $('#nota-aro'), NOTA0 = notaAro.textContent;
+    var elige = false, moverBtn = $('#mover-btn');
+    function elegir(on) { elige = on; if (moverBtn) moverBtn.setAttribute('aria-pressed', String(on)); if (on) { notaAro.textContent = 'toca el charm que quieres mover'; notaAro.classList.add('es-mover'); notaAro.hidden = false; } else if (mueve < 0) { notaAro.textContent = NOTA0; notaAro.classList.remove('es-mover'); notaAro.hidden = totales().ch.length > 0; } }
+    if (moverBtn) moverBtn.addEventListener('click', function (e) { e.stopPropagation(); if (mueve >= 0) { salirMover(); return; } elegir(!elige); });
+    function salirMover() { if (elige) elegir(false); if (mueve < 0) return; var li = hueco(mueve); if (li) li.classList.remove('es-mueve'); mueve = -1; if (moverBtn) moverBtn.setAttribute('aria-pressed', 'false'); notaAro.textContent = NOTA0; notaAro.classList.remove('es-mover'); notaAro.hidden = totales().ch.length > 0; }
+    function entrarMover(i) { salirMover(); mueve = i; if (moverBtn) moverBtn.setAttribute('aria-pressed', 'true'); hueco(i).classList.add('es-mueve'); notaAro.textContent = 'ahora toca dónde va'; notaAro.classList.add('es-mover'); notaAro.hidden = false;
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} } if (MOV) G.fromTo(hueco(i).firstChild, { scale: 1.18 }, { scale: 1, duration: A.T.est, ease: A.CLIC });
+      aviso('Moviendo ' + nom(porH[E.sl[i]]) + '. Toca el eslabón donde lo quieres.'); }
+    huecosEl.addEventListener('pointerdown', function (e) {
+      var li = e.target.closest('.hueco'); if (!li) return; var i = cabeza(+li.dataset.i); if (!esCharm(E.sl[i])) return;
+      if (e.pointerType === 'touch') { lpXY = [e.clientX, e.clientY]; clearTimeout(lp); lp = setTimeout(function () { lp = null; tragar = true; entrarMover(i); }, 380); return; }
+      if (e.button !== 0) return;
+      arr = { i: i, x: e.clientX, y: e.clientY, on: false, v: null, ch: hueco(i).querySelector('.hueco__charm') };
+    });
+    huecosEl.addEventListener('contextmenu', function (e) { if (lp === null && tragar) e.preventDefault(); });
+    addEventListener('pointermove', function (e) {
+      if (lp && Math.hypot(e.clientX - lpXY[0], e.clientY - lpXY[1]) > 10) { clearTimeout(lp); lp = null; }
+      if (!arr) return;
+      if (!arr.on) { if (Math.hypot(e.clientX - arr.x, e.clientY - arr.y) < 7 || !arr.ch) return;
+        arr.on = true; var r = arr.ch.getBoundingClientRect(), v = arr.ch.cloneNode(); v.className = 'vuela vuela--mano'; v.style.width = arr.ch.offsetWidth + 'px'; v.style.height = arr.ch.offsetHeight + 'px'; document.body.appendChild(v);
+        arr.v = v; arr.w = arr.ch.offsetWidth; arr.h = arr.ch.offsetHeight; arr.ch.style.opacity = '0.25'; document.documentElement.classList.add('es-arrastrando');
+        if (G) G.set(v, { x: r.left + r.width / 2 - arr.w / 2, y: r.top + r.height / 2 - arr.h / 2, scale: 1.12, rotation: -5 }); }
+      var x = e.clientX - arr.w / 2, y = e.clientY - arr.h * 0.35;
+      if (G) G.set(arr.v, { x: x, y: y }); else arr.v.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+      marcar(cercaXY(e.clientX, e.clientY), ancho(E.sl[arr.i]));
+    }, { passive: true });
+    function finArrastre(e, cancela) {
+      clearTimeout(lp); lp = null; if (!arr) return; var a = arr; arr = null; if (!a.on) return;
+      tragar = true; setTimeout(function () { tragar = false; }, 80); marcar(-1); document.documentElement.classList.remove('es-arrastrando');
+      var j = cancela ? -1 : cercaXY(e.clientX, e.clientY), fue = j >= 0 ? mover(a.i, j) : false, ch = hueco(a.i) && hueco(a.i).querySelector('.hueco__charm');
+      if (a.ch) a.ch.style.opacity = ''; if (ch) ch.style.opacity = '';
+      if (fue !== false || !G || !MOV) { a.v.remove(); return; }
+      var r = a.ch.getBoundingClientRect(); // no entró: vuelve a su sitio con elástico
+      G.to(a.v, { x: r.left + r.width / 2 - a.w / 2, y: r.top + r.height / 2 - a.h / 2, scale: 1, rotation: 0, duration: 0.45, ease: 'elastic.out(1,0.6)', onStart: function () { a.ch.style.opacity = '0'; }, onComplete: function () { a.v.remove(); a.ch.style.opacity = ''; } });
+    }
+    addEventListener('pointerup', function (e) { finArrastre(e, false); }); addEventListener('pointercancel', function (e) { finArrastre(e, true); });
     huecosEl.addEventListener('click', function (e) {
       var li = e.target.closest('.hueco'); if (!li) return; var i = +li.dataset.i;
-      if (E.sl[i]) quitar(i); else { var ant = E.meta; E.meta = i; if (ant >= 0) pintarHueco(ant); pintarHueco(i); if (MOV) G.fromTo(li.firstChild, { scale: 0.86 }, { scale: 1, duration: A.T.est, ease: A.CLIC }); }
+      if (tragar) { tragar = false; return; }
+      if (mueve >= 0) { var de = mueve; salirMover(); if (cabeza(i) !== de) mover(de, i); return; }
+      if (elige) { if (esCharm(E.sl[cabeza(i)])) { elige = false; entrarMover(cabeza(i)); } return; }
+      if (E.sl[i] !== null) quitar(i); else { var ant = E.meta; E.meta = i; if (ant >= 0) pintarHueco(ant); pintarHueco(i); if (MOV) G.fromTo(li.firstChild, { scale: 0.86 }, { scale: 1, duration: A.T.est, ease: A.CLIC }); }
+    });
+    document.addEventListener('click', function (e) { if ((mueve >= 0 || elige) && !e.target.closest('#huecos')) salirMover(); });
+    huecosEl.addEventListener('keydown', function (e) {
+      var li = e.target.closest('.hueco'); if (!li) return; var i = cabeza(+li.dataset.i), d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+      if (e.key === 'Escape') { salirMover(); return; }
+      if (!d) return; e.preventDefault();
+      if (!esCharm(E.sl[i])) { var k = Math.max(0, Math.min(n() - 1, +li.dataset.i + d)); hueco(k).firstChild.focus(); return; }
+      var w = ancho(E.sl[i]), dest = d > 0 ? i + w : i - 1; if (dest < 0 || dest >= n()) return;
+      if (d > 0 && w === 2) dest = i + 1;
+      var fue = mover(i, dest); if (fue !== false) hueco(fue).firstChild.focus();
     });
 
     /* ---- bandeja ---- */
-    var drags = [];
+    var drags = [], hallazgo = null;
     function lista() {
-      var q = E.q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-      if (q) return CHARMS.filter(function (p) { return (p.n + ' ' + p.g).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').indexOf(q) >= 0; });
+      hallazgo = null;
+      if (E.q.trim()) { if (BUSCA) { hallazgo = BUSCA.buscar(E.q); return hallazgo.items.slice().sort(enStock); }
+        var q = E.q.trim().toLowerCase(); return CHARMS.filter(function (p) { return (p.n + ' ' + p.g).toLowerCase().indexOf(q) >= 0; }); }
       var c = COLS.filter(function (x) { return x.h === E.col; })[0]; return c ? c.items : [];
     }
+    // las miniaturas de la bandeja se piden recién cuando el configurador se acerca (no compiten con la primera pantalla)
+    var bandejaCerca = !('IntersectionObserver' in window);
+    if (!bandejaCerca) { var ioB = new IntersectionObserver(function (en) { if (!en[0].isIntersecting) return; bandejaCerca = true; ioB.disconnect();
+      $$('img[data-src]', bandeja).forEach(function (im) { im.src = im.dataset.src; im.removeAttribute('data-src'); }); }, { rootMargin: '600px 0px' }); ioB.observe(bandeja); }
+    function tarjeta(p, puestos) {
+      var d = par(p.n), dob = esDoble(p), ag = !hay(p), txt = d.es.replace(/"/g, '');
+      return '<button type="button" class="charm' + (puestos[p.h] ? ' es-puesto' : '') + (dob ? ' charm--doble' : '') + (ag ? ' es-agotado' : '') + '" data-h="' + p.h + '" data-accion="charm"' + (ag ? ' aria-disabled="true"' : ' data-cursor="llévalo"') + ' aria-label="' + txt + (d.orig ? ' (' + d.orig.replace(/"/g, '') + ')' : '') + ', ' + soles(p.p).replace('\u00a0', ' ') + (dob ? ', ocupa 2 eslabones' : '') + (ag ? '. Agotado' : E.modo === 'charms' ? '. Agregar a mis charms' : '. Agregar a la pulsera') + '">' +
+        '<span class="charm__img"><img ' + (bandejaCerca ? 'src' : 'data-src') + '="' + IMG(p.i) + '" alt="" loading="lazy" decoding="async" width="120" height="120" draggable="false"></span>' +
+        (ag ? '<span class="charm__sello">(out of stock)</span>' : dob ? '<span class="charm__sello charm__sello--2">ocupa 2</span>' : '') +
+        '<span class="charm__n">' + d.es + '</span>' + (d.orig ? '<span class="charm__o" lang="en">' + d.orig + '</span>' : '') + '<span class="charm__p">' + soles(p.p) + '</span></button>';
+    }
+    var buscaNota = $('#busca-nota');
     function pintarBandeja() {
       drags.forEach(function (d) { d.kill(); }); drags = [];
-      var L = lista(), tope = E.pag * 24, ver = L.slice(0, tope);
-      bandeja.innerHTML = ver.length ? ver.map(function (p) {
-        return '<button type="button" class="charm' + (E.sl.indexOf(p.h) >= 0 ? ' es-puesto' : '') + '" data-h="' + p.h + '" data-accion="charm" data-cursor="llévalo" aria-label="' + window.LS_nombre(p.n).replace(/"/g, '') + ', ' + soles(p.p).replace(' ', ' ') + '. Agregar a la pulsera">' +
-          '<span class="charm__img"><img src="' + IMG(p.i) + '" alt="" loading="lazy" decoding="async" width="120" height="120"></span><span class="charm__n">' + window.LS_nombre(p.n) + '</span><span class="charm__p">' + soles(p.p) + '</span></button>';
-      }).join('') : '<p class="bandeja__vacio">No encontramos «' + E.q.replace(/[<>&]/g, '') + '». Prueba con otra palabra o pídelo por WhatsApp.</p>';
+      var L = lista(), tope = E.pag * 24, ver = L.slice(0, tope), q = E.q.replace(/[<>&"]/g, '').trim(), puestos = {};
+      (E.modo === 'charms' ? E.su.map(function (x) { return x.h; }) : E.sl).forEach(function (h) { if (esCharm(h)) puestos[h] = 1; });
+      var nota = '';
+      if (hallazgo) { var H = hallazgo;
+        nota = H.tipo === 'sinonimo' && H.uso ? '«' + q + '» → <i>' + H.uso + '</i>' : H.tipo === 'corregido' ? '¿quisiste decir <i>' + H.uso + '</i>?' : H.tipo === 'parecidos' ? 'No encontramos «' + q + '». ¿Será alguno de estos?' : H.tipo === 'nada' ? '' : plural(L.length, 'charm', 'charms'); }
+      if (buscaNota) { buscaNota.innerHTML = nota; buscaNota.hidden = !nota; }
+      bandeja.innerHTML = ver.length ? ver.map(function (p) { return tarjeta(p, puestos); }).join('')
+        : '<p class="bandeja__vacio">No encontramos «' + q + '». Prueba con otra palabra o <a href="' + A.wa('Hola Love Stories, vengo de la web. Busco un charm de: ' + q) + '" target="_blank" rel="noopener" data-evento="whatsapp">pregúntanos por WhatsApp</a>.</p>';
       var mas = $('#mas'); mas.hidden = L.length <= tope; if (!mas.hidden) mas.textContent = 'Ver más charms (' + (L.length - tope) + ')';
-      $$('.pestana', pest).forEach(function (b) { b.setAttribute('aria-selected', String(!E.q && b.dataset.c === E.col)); });
+      $$('.pestana', pest).forEach(function (b) { b.setAttribute('aria-selected', String(!E.q.trim() && b.dataset.c === E.col)); });
       arrastres();
     }
     pest.innerHTML = COLS.map(function (c) { return '<button type="button" class="pestana" role="tab" data-c="' + c.h + '" data-accion="coleccion">' + c.t + '</button>'; }).join('');
     pest.addEventListener('click', function (e) { var b = e.target.closest('.pestana'); if (!b) return; E.col = b.dataset.c; E.q = ''; $('#busca').value = ''; E.pag = 1; pintarBandeja(); bandeja.scrollLeft = 0;
       if (G) { var it = $$('.charm', bandeja).slice(0, 12); MOV ? G.fromTo(it, { y: 16, opacity: 0, rotation: 4 }, { y: 0, opacity: 1, rotation: 0, duration: A.T.est, ease: A.CLIC, stagger: { amount: 0.22 }, clearProps: 'transform,opacity' }) : A.fundir(it); } });
-    $('#busca').addEventListener('input', function (e) { E.q = e.target.value; E.pag = 1; pintarBandeja(); });
+    var buscaT; $('#busca').addEventListener('input', function (e) { E.q = e.target.value; E.pag = 1; clearTimeout(buscaT); buscaT = setTimeout(function () { pintarBandeja(); bandeja.scrollLeft = 0; }, 90); });
+    var chips = $('#busca-chips'); if (chips) chips.addEventListener('click', function (e) { var b = e.target.closest('[data-q]'); if (!b) return; $('#busca').value = E.q = b.dataset.q; E.pag = 1; pintarBandeja(); bandeja.scrollLeft = 0; });
     $('#mas').addEventListener('click', function () { var antes = $$('.charm', bandeja).length; E.pag++; pintarBandeja(); var nuevo = $$('.charm', bandeja)[antes]; if (nuevo) nuevo.focus({ preventScroll: true }); });
-    bandeja.addEventListener('click', function (e) { var b = e.target.closest('.charm'); if (!b) return; poner(b.dataset.h, null, b.querySelector('img')); });
-    $('#vaciar').addEventListener('click', function () { E.sl = E.sl.map(function () { return null; }); E.meta = 0; guardar(); dibujar(false); pintarTotal(); aviso('Pulsera vacía.'); });
+    bandeja.addEventListener('click', function (e) { var b = e.target.closest('.charm'); if (!b) return; if (!poner(b.dataset.h, null, b.querySelector('img')) && MOV) G.fromTo(b, { x: -5 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.3)', clearProps: 'transform' }); });
+    $('#vaciar').addEventListener('click', function () { if (E.modo === 'charms') { E.su = []; pintarSueltos(); } else { E.sl = E.sl.map(function () { return null; }); E.meta = 0; dibujar(false); } guardar(); pintarTotal(); aviso(E.modo === 'charms' ? 'Lista vacía.' : 'Pulsera vacía.'); });
 
-    /* ---- Draggable (escritorio): arrastra el charm hasta su eslabón ---- */
-    function cerca(el) {
-      var r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, mejor = -1, dm = 1e9;
-      for (var i = 0; i < huecosEl.children.length; i++) { var h = hueco(i).getBoundingClientRect(), d = Math.hypot(h.left + h.width / 2 - cx, h.top + h.height / 2 - cy); if (d < dm) { dm = d; mejor = i; } }
-      return dm < Math.max(70, geo.s * 1.25) ? mejor : -1;
-    }
-    function marcar(i) { $$('.hueco.es-cerca', huecosEl).forEach(function (x) { x.classList.remove('es-cerca'); }); if (i >= 0) hueco(i).classList.add('es-cerca'); }
+    /* ---- Draggable (escritorio): arrastra el charm desde la bandeja hasta su eslabón ---- */
     function arrastres() {
-      if (!G || !MOV || !A.FINO || !matchMedia('(min-width:900px)').matches) return;
-      $$('.charm', bandeja).forEach(function (b) {
+      if (!G || !MOV || !A.FINO || !matchMedia('(min-width:900px)').matches || E.modo === 'charms') return;
+      $$('.charm:not(.es-agotado)', bandeja).forEach(function (b) {
+        var w = ancho(b.dataset.h);
         drags.push(Draggable.create(b, { type: 'x,y', minimumMovement: 7, zIndexBoost: true,
           onDragStart: function () { G.to(b, { scale: 1.08, rotation: -4, duration: A.T.rap, ease: A.SUAVE }); },
-          onDrag: function () { marcar(cerca(b.querySelector('img'))); },
+          onDrag: function () { marcar(cerca(b.querySelector('img')), w); },
           onDragEnd: function () { var i = cerca(b.querySelector('img')); marcar(-1);
-            if (i >= 0) { if (E.sl[i]) { E.sl[i] = null; } E.meta = i; poner(b.dataset.h, i, null); G.set(b, { x: 0, y: 0, scale: 1, rotation: 0 }); G.from(b, { opacity: 0, duration: A.T.est, ease: 'none' }); }
+            if (i >= 0 && poner(b.dataset.h, i, null, true)) { G.set(b, { x: 0, y: 0, scale: 1, rotation: 0 }); G.from(b, { opacity: 0, duration: A.T.est, ease: 'none' }); }
             else G.to(b, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.45, ease: 'elastic.out(1,0.55)' }); }
         })[0]);
       });
     }
 
     /* ---- la cinta métrica (talla) ---- */
-    var tira = $('#cinta-tira'), rango = $('#cm'), cintaD = null;
-    tira.innerHTML = [14, 15, 16, 17, 18, 19, 20, 21].map(function (c) { return '<span class="cinta__cm" data-cm="' + c + '">' + c + '<small>cm</small></span>'; }).join('');
+    var tira = $('#cinta-tira'), rango = $('#cm'), cintaD = null, CMS = []; for (var c0 = MIN; c0 <= MAX; c0++) CMS.push(c0);
+    tira.innerHTML = CMS.map(function (c) { return '<span class="cinta__cm" data-cm="' + c + '">' + c + '<small>cm</small></span>'; }).join('');
+    rango.min = MIN; rango.max = MAX;
+    // escritorio: números atenuados antes del 14 y después del 24 para que la regla nunca se vea hueca (van al final: u() mide el primero)
+    (function () { var a = '', b = '', k; for (k = MIN - 5; k < MIN; k++) a += '<span class="cinta__cm">' + k + '<small>cm</small></span>'; for (k = MAX + 1; k <= MAX + 5; k++) b += '<span class="cinta__cm">' + k + '<small>cm</small></span>';
+      tira.insertAdjacentHTML('beforeend', '<span class="cinta__fan cinta__fan--a" aria-hidden="true">' + a + '</span><span class="cinta__fan cinta__fan--b" aria-hidden="true">' + b + '</span>'); })();
     function u() { return tira.firstChild.getBoundingClientRect().width || 74; }
     function cintaA(inst) {
-      var x = -(E.cm - 14) * u();
-      $$('.cinta__cm', tira).forEach(function (s) { s.classList.toggle('es-actual', +s.dataset.cm === E.cm); });
+      var x = -(E.cm - MIN) * u();
+      $$('.cinta__cm[data-cm]', tira).forEach(function (s) { s.classList.toggle('es-actual', +s.dataset.cm === E.cm); });
       if (G) { (MOV && !inst) ? G.to(tira, { x: x, duration: A.T.est, ease: A.CLIC, overwrite: true }) : G.set(tira, { x: x }); } else tira.style.transform = 'translateX(' + x + 'px)';
       rango.value = E.cm; rango.setAttribute('aria-valuetext', E.cm + ' centímetros, ' + n() + ' eslabones');
     }
+    function noEntran(f) { return 'Con esta talla ya no ' + (f.length === 1 ? 'entra ' : 'entran ') + f.join(', ') + '. Súbele la talla si ' + (f.length === 1 ? 'lo' : 'los') + ' quieres de vuelta.'; }
     function talla(cm, inst) {
-      cm = Math.max(14, Math.min(21, Math.round(cm))); var cambia = cm !== E.cm; E.cm = cm;
+      cm = Math.max(MIN, Math.min(MAX, Math.round(cm))); var cambia = cm !== E.cm; E.cm = cm; salirMover();
       var fuera = ajustarLargo(); cintaA(inst); if (cambia || inst) { dibujar(!inst); pintarTotal(inst); guardar(); }
-      if (fuera.length) { var msj = 'Con esta talla ya no ' + (fuera.length === 1 ? 'entra ' : 'entran ') + fuera.map(window.LS_nombre).join(', ') + '. Súbele la talla si ' + (fuera.length === 1 ? 'lo' : 'los') + ' quieres de vuelta.'; aviso(msj); if (window.LS_toast) window.LS_toast(msj); }
+      if (fuera.length) { var msj = noEntran(fuera); aviso(msj); if (window.LS_toast) window.LS_toast(msj); }
     }
     rango.addEventListener('input', function () { talla(+rango.value); });
-    tira.addEventListener('click', function (e) { var s = e.target.closest('.cinta__cm'); if (s) talla(+s.dataset.cm); });
+    tira.addEventListener('click', function (e) { var s = e.target.closest('.cinta__cm[data-cm]'); if (s) talla(+s.dataset.cm); });
     if (G) cintaD = Draggable.create(tira, { type: 'x', minimumMovement: 4, cursor: 'grab', activeCursor: 'grabbing',
-      onDrag: function () { var cm = 14 + Math.round(-this.x / u()); cm = Math.max(14, Math.min(21, cm)); if (cm !== E.cm) { E.cm = cm; var f = ajustarLargo(); if (f.length && window.LS_toast) window.LS_toast('Con esta talla ya no ' + (f.length === 1 ? 'entra ' : 'entran ') + f.map(window.LS_nombre).join(', ') + '.'); $$('.cinta__cm', tira).forEach(function (s) { s.classList.toggle('es-actual', +s.dataset.cm === E.cm); }); dibujar(true); pintarTotal(); rango.value = cm; } },
+      onDrag: function () { var cm = MIN + Math.round(-this.x / u()); cm = Math.max(MIN, Math.min(MAX, cm)); if (cm !== E.cm) { E.cm = cm; salirMover(); var f = ajustarLargo(); if (f.length && window.LS_toast) window.LS_toast(noEntran(f)); $$('.cinta__cm[data-cm]', tira).forEach(function (s) { s.classList.toggle('es-actual', +s.dataset.cm === E.cm); }); dibujar(true); pintarTotal(); rango.value = cm; } },
       onDragEnd: function () { guardar(); cintaA(false); } })[0];
-    $$('input[name="ajuste"]', sec).forEach(function (r) { r.checked = +r.value === E.aj; r.addEventListener('change', function () { E.aj = +r.value; var f = ajustarLargo(); dibujar(true); pintarTotal(); guardar(); cintaA(true); }); });
     $$('input[name="base"]', sec).forEach(function (r) { r.checked = r.value === E.base; r.addEventListener('change', function () { E.base = r.value; for (var i = 0; i < n(); i++) pintarHueco(i); guardar(); pintarTotal(true);
       if (G) { var bs = $$('.hueco:not(.es-lleno) .hueco__base', huecosEl); MOV ? G.fromTo(bs, { rotationY: 90 }, { rotationY: 0, duration: A.T.est, ease: A.CLIC, stagger: { amount: 0.25 } }) : A.fundir(bs); } }); });
 
+    /* ---- los dos modos: armo mi pulsera · ya tengo mi pulsera (solo charms) ---- */
+    var sueltos = $('#sueltos'), AYUDA = { pulsera: $('#ayuda').textContent, charms: 'Toca los charms que quieras, sin límite. Si repites uno, se suma. Toca uno de tu lista para quitarlo.' };
+    function modo(m, inst) {
+      E.modo = m === 'charms' ? 'charms' : 'pulsera'; var solo = E.modo === 'charms'; salirMover();
+      sec.classList.toggle('es-solo', solo); aro.hidden = solo; sueltos.hidden = !solo; $('#paso-talla').hidden = solo;
+      $('#num-charms').textContent = solo ? '1' : '2'; $('#ayuda').textContent = AYUDA[E.modo];
+      $$('.esl--modo', sec).forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.modo === E.modo)); });
+      if (solo) pintarSueltos(); else { dibujar(false); cintaA(true); }
+      pintarBandeja(); pintarTotal(true); guardar();
+      if (!inst && G) { var el = solo ? sueltos : aro; MOV ? (solo ? G.fromTo(el, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: A.T.est, ease: A.CLIC, clearProps: 'transform,opacity' }) : G.from('#huecos .hueco__b', { scale: 0, rotation: -40, duration: A.T.est, ease: A.CLIC, stagger: { amount: 0.3 } })) : A.fundir(el);
+        if (A.G && window.ScrollTrigger) ScrollTrigger.refresh(); }
+      if (!inst) aviso(solo ? 'Modo solo charms: elige los que quieras, sin pulsera base.' : 'Modo pulsera completa.');
+    }
+    $$('.esl--modo', sec).forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.modo !== E.modo) modo(b.dataset.modo); }); });
+
     /* ---- arranque de la sección ---- */
-    ajustarLargo(); dibujar(false); cintaA(true); pintarBandeja(); pintarTotal(true);
-    var rz; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { dibujar(false); cintaA(true); }, 150); });
-    if (G && MOV) { // entrada propia de la sección: los eslabones se cierran en ronda
+    ajustarLargo(); modo(E.modo, true);
+    var rz; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (E.modo === 'pulsera') { dibujar(false); cintaA(true); } }, 150); });
+    if (G && MOV && E.modo === 'pulsera') { // entrada propia de la sección: los eslabones se cierran en ronda
       G.from('#huecos .hueco__b', { scale: 0, rotation: -40, duration: A.T.est, ease: A.CLIC, stagger: { amount: 0.42 }, scrollTrigger: { trigger: aro, start: 'top 78%', once: true } });
       G.from('.aro__centro', { opacity: 0, scale: 0.9, duration: A.T.len, ease: A.SUAVE, scrollTrigger: { trigger: aro, start: 'top 78%', once: true }, delay: 0.3 });
     }
-    window.LS_pulsera = { estado: E, poner: poner, quitar: quitar, talla: talla, totales: totales };
+    function resumen() { var t = totales(); return { total: t.total, det: t.modo === 'charms' ? 'tus charms, ' + t.ch.length : t.ch.length ? 'tu pulsera, ' + plural(t.ch.length, 'charm', 'charms') : 'tu pulsera, ' + n() + ' eslabones' }; }
+    window.LS_pulsera = { estado: E, poner: poner, quitar: quitar, mover: mover, talla: talla, totales: totales, agregar: agregar, modo: modo, resumen: resumen, quitarSuelto: quitarSuelto, catalogo: { charms: CHARMS, porH: porH, hay: hay, esDoble: esDoble, nom: nom, nomPedido: nomPedido, img: IMG, bases: BASE } };
   });
 })();
 
@@ -411,11 +640,20 @@
     /* ---- 4 · capítulos: foto que sigue al cursor (escritorio); carrusel nativo (celular) ---- */
     (function () {
       var lista = $('#caps-lista'); if (!lista) return;
-      var pref = { 'iniciales': 'charm-destello-coleccion-iniciales-l', 'meses-1': 'charm-destello-coleccion-meses-may-mayo', 'frontpage': 'charm-destello-coleccion-dorado-ojo-turco', 'colgantes': 'charm-colgante-plateado-estrella', 'charms-dorados': 'charm-edicion-san-valentin-soul-mate', 'meses': 'charm-colgante-coleccion-mar-tortuga-marina-verde-copia-1' };
-      $$('.cap', lista).forEach(function (li) {
-        var c = li.dataset.col, p = porH[pref[c]] && porH[pref[c]].c.indexOf(c) >= 0 ? porH[pref[c]] : null;
-        if (!p) p = D.productos.filter(function (x) { return x.c.indexOf(c) >= 0 && !x.q; })[0] || D.productos.filter(function (x) { return x.c.indexOf(c) >= 0; })[0];
-        var im = li.querySelector('img'); if (p && im) { im.src = IMGT(p.i); li.dataset.img = IMG(p.i, p.q ? 800 : 800); } else if (im) im.parentNode.hidden = true;
+      var pref = { 'todos-los-charms': 'charm-destello-coleccion-plateado-corazon-con-gemas-copia', 'iniciales': 'charm-destello-coleccion-iniciales-l', 'meses-1': 'charm-destello-coleccion-meses-may-mayo', 'frontpage': 'charm-destello-coleccion-dorado-ojo-turco', 'colgantes': 'charm-colgante-plateado-estrella', 'charms-dorados': 'charm-edicion-san-valentin-soul-mate', 'meses': 'charm-colgante-coleccion-mar-tortuga-marina-verde-copia-1' };
+      var esCh = function (x) { return x.k === 'eslabon' || x.k === 'colgante'; }, deCol = function (c) { return c === 'todos-los-charms' ? D.productos.filter(esCh) : D.productos.filter(function (x) { return x.c.indexOf(c) >= 0; }); };
+      // cada capítulo muestra un charm distinto (sin repetir producto ni foto); primero se reservan los elegidos a mano
+      pref['charms-1'] = 'charm-colgante-plateado-pez-copia';   // Árbol de la Vida colgante: solo en Flores y naturaleza
+      var usados = {}, fotos = {}, elegido = {}, libre = function (x) { return x && x.d !== false && !usados[x.h] && !fotos[x.i]; }, tomar = function (c, x) { elegido[c] = x; usados[x.h] = 1; fotos[x.i] = 1; };
+      $$('.cap', lista).forEach(function (li) { var c = li.dataset.col, x = porH[pref[c]]; if (x && x.c.indexOf(c) >= 0 && libre(x)) tomar(c, x); });
+      $$('.cap', lista).forEach(function (li, k) {
+        var cuantos = deCol(li.dataset.col).length, num = li.querySelector('.esl--cap'), cc = li.querySelector('.cap__c');
+        if (!cuantos) { li.hidden = true; return; } if (cc) cc.textContent = cuantos + (cuantos === 1 ? ' charm' : ' charms');
+        if (num) num.textContent = $$('.cap:not([hidden])', lista).indexOf(li) + 1;
+        var c = li.dataset.col, p = elegido[c];
+        if (!p) { var dc = deCol(c).filter(libre); p = dc.filter(function (x) { return !x.q; })[0] || dc[0]; if (p) tomar(c, p); }
+        li.dataset.charm = p ? p.h : '';
+        var im = li.querySelector('img'); if (p && im) { im.src = IMGT(p.i); li.dataset.img = IMG(p.i, 800); } else if (im) im.parentNode.hidden = true;
       });
       if (!G || !A.FINO) return;
       A.mm.add('(min-width:900px) and (prefers-reduced-motion: no-preference)', function () {
@@ -455,26 +693,43 @@
       mesSel.innerHTML = MESES.filter(function (m) { return delMes[m.toLowerCase()]; }).map(function (m) { return '<option>' + m + '</option>'; }).join('');
       iniSel.innerHTML = Object.keys(inis).sort().map(function (l) { return '<option>' + l + '</option>'; }).join('');
       var SETS = {
-        mama: { para: 'mamá', txt: 'Tres charms que le dicen lo que a veces no le dices.', h: ['charm-colgante-plateado-777-copia', 'charm-destello-coleccion-plateado-corazon-con-gemas-copia', 'charm-destello-coleccion-plateado-family'] },
-        amiga: { para: 'mi mejor amiga', txt: 'Uno para ti, otro para ella, y el de las dos.', h: ['charm-coleccion-blanco-shut-up-and-kiss-me-copia', 'charm-coleccion-plateado-to-the-moon-and-back-te-amo-hasta-la-luna-copia', 'charm-coleccion-plateada-mariposa-copia'] },
-        pareja: { para: 'mi pareja', txt: 'Dos mitades con imán que juntas arman un corazón, y un para siempre.', h: ['edicion-san-valentin-charm-colgante-mi-otra-mitad-plata-copia', 'edicion-san-valentin-charm-colgante-mi-otra-mitad-oro-copia-1', 'charm-destello-coleccion-plateado-forever-copia'] },
+        mama: { para: 'mamá', txt: 'Charms que le dicen lo que a veces no le dices.', props: [{ nom: 'Lo que no le dices', h: ['charm-colgante-plateado-777-copia', 'charm-destello-coleccion-plateado-corazon-con-gemas-copia', 'charm-destello-coleccion-plateado-family'] }] },
+        amiga: { para: 'mi mejor amiga', txt: 'Uno para ti, otro para ella, y el de las dos.', props: [{ nom: 'Mejores amigas', h: ['charm-coleccion-blanco-shut-up-and-kiss-me-copia', 'charm-coleccion-plateado-to-the-moon-and-back-te-amo-hasta-la-luna-copia', 'charm-destello-coleccion-plateado-mariposa-con-gemas'] }] },
+        pareja: { para: 'mi pareja', txt: 'Dos mitades con imán que juntas arman un corazón, y un para siempre.', props: [{ nom: 'Mi otra mitad', h: ['edicion-san-valentin-charm-colgante-mi-otra-mitad-plata-copia', 'edicion-san-valentin-charm-colgante-mi-otra-mitad-oro-copia-1', 'charm-destello-coleccion-plateado-forever-copia'] }] },
         cumple: { para: 'la cumpleañera', txt: 'Su mes y su inicial. Con eso no fallas.', campos: true, h: function () { var a = delMes[(mesSel.value || '').toLowerCase()], b = inis[iniSel.value]; return [a && a.h, b && b.h]; } }
       };
+      // config/regalos.js manda si está bien escrito; lo que falte o no exista cae a la lista de fábrica
+      var CFG = (window.LS_CONFIG || {}).regalos || {};
+      ['mama', 'amiga', 'pareja'].forEach(function (k) { var c = CFG[k]; if (!c || typeof c !== 'object') return;
+        if (typeof c.para === 'string' && c.para.trim()) SETS[k].para = c.para.trim(); if (typeof c.frase === 'string' && c.frase.trim()) SETS[k].txt = c.frase.trim();
+        var limpia = function (l) { return Array.isArray(l) ? l.filter(function (h) { return typeof h === 'string' && porH[h]; }).slice(0, 4) : []; };
+        var pr = Array.isArray(c.propuestas) ? c.propuestas : Array.isArray(c.charms) ? [{ nombre: '', charms: c.charms }] : [];
+        pr = pr.map(function (x) { return x && typeof x === 'object' ? { nom: typeof x.nombre === 'string' ? x.nombre.trim() : '', txt: typeof x.frase === 'string' && x.frase.trim() ? x.frase.trim() : '', h: limpia(x.charms) } : null; }).filter(function (x) { return x && x.h.length; });
+        if (pr.length) SETS[k].props = pr.slice(0, 6); });
+      // solo propuestas con al menos un charm en stock
+      ['mama', 'amiga', 'pareja'].forEach(function (k) { var v = SETS[k].props.filter(function (x) { return x.h.some(function (h) { return porH[h] && porH[h].d !== false; }); }); if (v.length) SETS[k].props = v; });
+      var PI = { mama: 0, amiga: 0, pareja: 0 };
+      function prop() { var s = SETS[q]; return s.props ? s.props[PI[q] % s.props.length] : null; }
       var NUM = ['', 'un', 'dos', 'tres', 'cuatro'], q = 'mama';
-      function items() { var s = SETS[q], hs = typeof s.h === 'function' ? s.h() : s.h; return hs.map(function (h) { return porH[h]; }).filter(Boolean); }
+      function items() { var s = SETS[q], pp = prop(), hs = pp ? pp.h : s.h(); return hs.map(function (h) { return porH[h]; }).filter(function (p) { return p && p.d !== false; }); }
       function pintar() {
         var s = SETS[q], it = items(), tot = it.reduce(function (a, p) { return a + p.p; }, 0);
-        $('#reg-para').textContent = s.para; $('#reg-txt').textContent = s.txt; $('#reg-campos').hidden = !s.campos;
-        $('#reg-charms').innerHTML = it.map(function (p) { return '<li><img src="' + IMGT(p.i) + '" alt="" loading="lazy" width="200" height="200">' + window.LS_nombre(p.n) + '<span>' + soles(p.p) + '</span></li>'; }).join('');
+        var pp = prop(), n = s.props ? s.props.length : 0;
+        $('#reg-para').textContent = s.para; $('#reg-txt').textContent = (pp && pp.txt) || s.txt; $('#reg-campos').hidden = !s.campos;
+        var pz = $('#reg-prop'); pz.hidden = !pp; if (pp) { $('#reg-pnom').textContent = pp.nom || 'Propuesta ' + (PI[q] + 1); $('#reg-pnum').textContent = (PI[q] + 1) + ' de ' + n;
+          $$('.propu__f', pz).forEach(function (b) { b.hidden = n < 2; });
+          $('#reg-puntos').innerHTML = n < 2 ? '' : s.props.map(function (x, i) { return '<button type="button" class="propu__p" data-i="' + i + '" aria-label="Propuesta ' + (i + 1) + ': ' + (x.nom || '') + '"' + (i === PI[q] ? ' aria-current="true"' : '') + '></button>'; }).join(''); }
+        var vistos = {}; it.forEach(function (p) { var k = window.LS_nombre(p.n); vistos[k] = (vistos[k] || 0) + 1; });
+        $('#reg-charms').innerHTML = it.map(function (p) { var k = window.LS_nombre(p.n), cat = window.LS_pulsera && window.LS_pulsera.catalogo, nom = vistos[k] > 1 ? k + ' · ' + p.n.split('/')[0].trim() : k; return '<li><button type="button" class="reg__ch" data-nom="' + nom.replace(/"/g, '&quot;') + '" data-pre="' + soles(p.p) + '" data-tipo="' + (p.k === 'colgante' ? 'colgante' : cat && cat.esDoble(p) ? 'charm doble (ocupa 2 eslabones)' : 'charm') + '" aria-label="' + nom.replace(/"/g, '&quot;') + ', ' + soles(p.p) + '"><img src="' + IMGT(p.i) + '" alt="" loading="lazy" width="200" height="200"></button>' + nom + '<span>' + soles(p.p) + '</span></li>'; }).join('');
         $('.etiqueta__total').firstChild.textContent = it.length === 1 ? 'El charm: ' : 'Los '; $('#reg-cuantos').textContent = it.length === 1 ? '' : (NUM[it.length] || it.length); $('#reg-cuantos').nextSibling.textContent = it.length === 1 ? '' : ' charms: '; $('#reg-total').textContent = soles(tot);
         $('.etiqueta__total').hidden = !it.length; $('#reg-cargar').hidden = !it.length || !window.LS_pulsera;
-        var L = ['Hola Love Stories, vengo de la web. Quiero un regalo para ' + s.para + ':', ''];
-        it.forEach(function (p) { L.push('- ' + p.n + ' (' + soles(p.p).replace(' ', ' ') + ')'); });
+        var L = ['Hola Love Stories, vengo de la web. Quiero un regalo para ' + s.para + (pp && pp.nom ? ', la propuesta «' + pp.nom + '»' : '') + ':', ''];
+        it.forEach(function (p) { var cat = window.LS_pulsera && window.LS_pulsera.catalogo; L.push('- ' + (cat ? cat.nomPedido(p) : p.n) + ' (' + soles(p.p).replace(' ', ' ') + ')'); });
         if (it.length) L.push('', 'Total referencial: ' + soles(tot).replace(' ', ' ')); else L.push('¿Me ayudan a elegir?');
         $('#reg-pedir').href = A.wa(L.join('\n'));
       }
       function cambiar(nuevo) {
-        if (nuevo === q) return; q = nuevo;
+        if (nuevo === q) return; q = nuevo; cerrarBurbuja();
         $$('.esl--quien').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.q === q)); });
         if (MOV) { // media vuelta, cambia el contenido de canto, y termina de girar
           G.timeline().to(et, { rotationY: 90, duration: 0.16, ease: 'power2.in' }).add(pintar).fromTo(et, { rotationY: -90 }, { rotationY: 0, duration: 0.34, ease: 'back.out(1.5)' })
@@ -482,10 +737,45 @@
         } else { pintar(); A.fundir(et); }
       }
       $$('.esl--quien').forEach(function (b) { b.addEventListener('click', function () { cambiar(b.dataset.q); }); });
+      var meciendo = null;
+      function otra(d, ir) { var s = SETS[q]; if (!s.props || s.props.length < 2) return; if (meciendo) meciendo.progress(1);
+        var n = s.props.length, nuevo = ir != null ? ir : (PI[q] + d + n) % n; if (nuevo === PI[q]) return; if (ir != null) d = ir > PI[q] ? 1 : -1;
+        cerrarBurbuja(); PI[q] = nuevo;
+        if (!MOV) { pintar(); A.fundir(et); anunciar(); return; }
+        G.set(et, { transformOrigin: '50% -2.6rem' });
+        meciendo = G.timeline({ onComplete: function () { meciendo = null; G.set(et, { clearProps: 'transformOrigin' }); } })
+          .to(et, { rotation: -d * 11, x: -d * 26, duration: 0.2, ease: 'power2.in' })
+          .add(function () { pintar(); anunciar(); })
+          .fromTo(et, { rotation: d * 13, x: d * 34 }, { rotation: 0, x: 0, duration: 1.05, ease: 'elastic.out(1,0.38)' })
+          .fromTo('#reg-charms .reg__ch', { y: -18, rotation: function (i) { return (i - 1) * d * 14; }, opacity: 0 }, { y: 0, rotation: 0, opacity: 1, duration: 0.5, ease: A.CLIC, stagger: 0.07 }, '<0.05')
+          .fromTo('#reg-pnom', { clipPath: 'inset(-20% 100% -30% 0)' }, { clipPath: 'inset(-20% 0% -30% 0)', duration: 0.45, ease: 'steps(12)', clearProps: 'clipPath' }, '<'); }
+      function anunciar() { var pp = prop(), v = $('#reg-voz'); if (v && pp) v.textContent = 'Propuesta ' + (PI[q] + 1) + ' de ' + SETS[q].props.length + ': ' + (pp.nom || '') + ', total ' + $('#reg-total').textContent; }
+      $$('#reg-prop .propu__f').forEach(function (b) { b.addEventListener('click', function () { otra(+b.dataset.d); }); });
+      $('#reg-puntos').addEventListener('click', function (e) { var b = e.target.closest('.propu__p'); if (b) otra(0, +b.dataset.i); });
+      $('#reg-prop').addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); otra(e.key === 'ArrowRight' ? 1 : -1); } });
+      // deslizar la etiqueta (dedo o mouse) para pasar de propuesta
+      (function () { var x0 = null, y0 = 0, t0 = 0;
+        et.addEventListener('pointerdown', function (e) { if (e.target.closest('a,button,select,label')) return; x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); }, { passive: true });
+        et.addEventListener('pointerup', function (e) { if (x0 == null) return; var dx = e.clientX - x0, dy = e.clientY - y0; x0 = null; if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4 && performance.now() - t0 < 900) otra(dx < 0 ? 1 : -1); });
+        et.addEventListener('pointercancel', function () { x0 = null; }); })();
+      // tocar un charm: globito con su nombre y precio
+      var burbuja = null;
+      function cerrarBurbuja() { if (burbuja) { burbuja.remove(); burbuja = null; } }
+      $('#reg-charms').addEventListener('click', function (e) { var b = e.target.closest('.reg__ch'); if (!b) return; var ya = burbuja && burbuja._b === b; cerrarBurbuja(); if (ya) return;
+        burbuja = document.createElement('p'); burbuja.className = 'reg__globo'; burbuja._b = b; burbuja.setAttribute('role', 'status');
+        burbuja.innerHTML = '<b></b><span></span><small></small>'; burbuja.querySelector('b').textContent = b.dataset.nom; burbuja.querySelector('span').textContent = b.dataset.pre; burbuja.querySelector('small').textContent = b.dataset.tipo;
+        b.parentNode.appendChild(burbuja);
+        burbuja.style.marginLeft = (-burbuja.offsetWidth / 2) + 'px';
+        var lim = et.getBoundingClientRect(), gb = burbuja.getBoundingClientRect(), izq = Math.max(lim.left, 0) + 8, der = Math.min(lim.right, innerWidth) - 8, gx = 0;
+        if (gb.left < izq) gx = izq - gb.left; else if (gb.right > der) gx = der - gb.right; burbuja.style.marginLeft = (-burbuja.offsetWidth / 2 + gx) + 'px'; burbuja.style.setProperty('--gx', gx + 'px');
+        if (MOV) { G.fromTo(burbuja, { scale: 0.4, y: 10, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.45, ease: A.CLIC }); G.fromTo(b, { rotation: -10, scale: 1.12 }, { rotation: 0, scale: 1, duration: 0.7, ease: 'elastic.out(1,0.35)' }); } });
+      document.addEventListener('pointerdown', function (e) { if (burbuja && !e.target.closest('.reg__ch')) cerrarBurbuja(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarBurbuja(); });
       [mesSel, iniSel].forEach(function (sl) { sl.addEventListener('change', function () { pintar(); if (G) { var im = $$('#reg-charms img'); MOV ? G.fromTo(im, { scale: 0.8, rotation: -6 }, { scale: 1, rotation: 0, duration: A.T.est, ease: A.CLIC }) : A.fundir(im); } }); });
       $('#reg-cargar').addEventListener('click', function () {
-        var P = window.LS_pulsera; if (!P) return; var it = items(), libres = P.estado.sl.filter(function (x) { return !x; }).length;
-        it.slice(0, libres).forEach(function (p) { if (P.estado.sl.indexOf(p.h) < 0) { var i = P.estado.sl.indexOf(null); if (i >= 0) { P.estado.meta = i; P.poner(p.h, i, null); } } });
+        var P = window.LS_pulsera; if (!P) return; var no = [];
+        items().forEach(function (p) { if (P.estado.modo === 'pulsera' && P.estado.sl.indexOf(p.h) >= 0) return; var r = P.agregar(p.h); if (!r.ok) no.push(window.LS_nombre(p.n)); });
+        if (no.length && window.LS_toast) window.LS_toast('No ' + (no.length === 1 ? 'entró ' : 'entraron ') + no.join(', ') + '. Quita un charm o súbele la talla.');
         $('#crea').scrollIntoView({ behavior: A.REDUCE ? 'auto' : 'smooth', block: 'start' });
       });
       pintar();
@@ -536,8 +826,10 @@
         var mostrar = vis.size === 0 && scrollY > 200; if (mostrar === !fl.hidden) return;
         if (mostrar) { fl.hidden = false; if (G) MOV ? G.fromTo(fl, { yPercent: 100 }, { yPercent: 0, duration: A.T.est, ease: A.SUAVE }) : A.fundir(fl); } else fl.hidden = true; }, { threshold: 0.01 });
       ocultan.forEach(function (o) { io.observe(o); });
-      function sync() { var P = window.LS_pulsera; if (!P) return; var t = P.totales(); $('#flota-total').textContent = soles(t.total);
-        $('#flota-det').textContent = t.ch.length ? 'tu pulsera, ' + t.ch.length + (t.ch.length === 1 ? ' charm' : ' charms') : 'tu pulsera, ' + P.estado.sl.length + ' eslabones'; $('#flota-wa').href = $('#pedir').href; }
+      function sync() { var P = window.LS_pulsera; if (!P) return; var q = window.LS_flotaPaquete, r = q || P.resumen(); $('#flota-total').textContent = soles(r.total);
+        $('#flota-det').textContent = r.det; var fw = $('#flota-wa'); if (q && !q.href) { fw.removeAttribute('href'); fw.setAttribute('aria-disabled', 'true'); } else { fw.href = q ? q.href : $('#pedir').href; fw.removeAttribute('aria-disabled'); } fl.classList.toggle('es-paquete', !!q); }
+      $('#flota-wa').addEventListener('click', function (e) { var q = window.LS_flotaPaquete; if (q && !q.href) { e.preventDefault(); if (window.LS_toast) window.LS_toast(q.falta || 'Completa tu paquete para pedirlo.'); var a = $('#paq-arma'); if (a) a.scrollIntoView({ behavior: A.REDUCE ? 'auto' : 'smooth', block: 'start' }); } });
+      window.LS_flotaSync = sync;
       sync(); new MutationObserver(sync).observe($('#pedir'), { attributes: true, attributeFilter: ['href'] });
     })();
   });
