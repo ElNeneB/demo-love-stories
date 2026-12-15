@@ -111,7 +111,7 @@
         .to(R1.el, { rotation: 5, duration: 0.4, ease: 'power2.inOut' }, fin2)
         .to(R2.el, { x: function () { return g.dx * 0.62; }, rotation: 0, duration: 0.45, ease: 'back.out(2.4)' }, fin2 + 0.45)
         .to(R1.el, { x: function () { return -g.dx * 0.62; }, rotation: 0, duration: 0.45, ease: 'back.out(2.4)' }, fin2 + 0.45)
-        .fromTo(nota, { clipPath: 'inset(0 100% 0 0)', opacity: 1 }, { clipPath: 'inset(0 0% 0 0)', duration: 0.45, immediateRender: false }, fin2 + 0.85)
+        .fromTo(nota, { clipPath: 'inset(0 100% 0 0)', opacity: 1 }, { clipPath: 'inset(0 0% 0 0)', opacity: 1, duration: 0.45, immediateRender: false }, fin2 + 0.85) // v3.5: opacidad también en el destino (si no, al volver a pasar quedaba en 0)
         .fromTo(sel2, { scale: 2.6, rotation: 24, opacity: 0, xPercent: -50, yPercent: -50, x: function () { return centro(1).x; }, y: function () { return centro(1).y; } },
           { scale: function () { return centro(1).s; }, xPercent: -50, yPercent: -50, rotation: 8, opacity: 1, duration: 0.45, ease: 'back.out(2.6)' }, fin2 + 1.05)
         // v3.4 · pedido 1: al terminar, el Unitario baja suave al centro de la pulsera izquierda, en espejo con el Match

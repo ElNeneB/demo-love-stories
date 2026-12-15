@@ -196,32 +196,53 @@
       if (g && g.cm >= MIN && g.cm <= MAX) {
         E.cm = g.aj === 3 ? Math.min(MAX, g.cm + 1) : g.cm;            // las "sueltas" de la v2 conservan su cantidad de eslabones
         E.base = g.base === 'oro' ? 'oro' : 'plata'; E.modo = g.modo === 'charms' ? 'charms' : 'pulsera';
-        E.sl = (g.sl || []).map(function (h) { return h === '>' || porH[h] ? h : null; });
-        // cada doble necesita su segunda mitad ('>') justo después; lo que no cuadra se suelta
-        for (var i0 = 0; i0 < E.sl.length; i0++) { var h0 = E.sl[i0];
-          if (h0 === '>') E.sl[i0] = null;
-          else if (h0 && ancho(h0) === 2) { if (i0 + 1 < E.sl.length && (E.sl[i0 + 1] === '>' || E.sl[i0 + 1] === null)) { E.sl[i0 + 1] = '>'; i0++; } else E.sl[i0] = null; } }
-        E.su = (g.su || []).filter(function (x) { return x && porH[x.h] && x.c > 0; }).map(function (x) { return { h: x.h, c: Math.min(99, x.c | 0) }; });
+        // cada doble necesita su otro extremo ('>' pegado o '>>' con 1 eslabón en medio); lo que no cuadra se suelta
+        E.sl = normalizar((g.sl || []).map(function (h) { return esCola(h) || porH[h] ? h : null; }));
+        E.su = (g.su || []).filter(function (x) { return x && porH[x.h] && x.c > 0; }).map(function (x) { var c = Math.min(99, x.c | 0), o = { h: x.h, c: c }; if (Array.isArray(x.g) && esCadena(x.h)) o.g = x.g.slice(0, c).map(function (v) { return v ? 1 : 0; }); if (Array.isArray(x.pos) && esCadena(x.h)) o.pos = x.pos.slice(0, c).map(function (v) { return v === null || v === undefined ? null : v | 0; }); return o; });
       }
     } catch (e) {}
     function n() { return E.cm + AJ; }
-    function esCharm(x) { return !!x && x !== '>'; }
-    function cabeza(i) { return E.sl[i] === '>' ? i - 1 : i; }
+    /* v3.5 · un doble guarda su otro extremo como '>' (pegado) o '>>' (con 1 eslabón en medio, solo los de cadena).
+       La pulsera es un círculo: el último eslabón toca al primero. */
+    function esCola(x) { return x === '>' || x === '>>'; }
+    function esCharm(x) { return !!x && !esCola(x); }
+    function md(i, N) { return ((i % N) + N) % N; }
+    function esCadena(h) { var p = porH[h]; return !!p && esDoble(p) && p.k === 'colgante'; }
+    function cabezaEn(sl, i) { var x = sl[i]; return x === '>' ? md(i - 1, sl.length) : x === '>>' ? md(i - 2, sl.length) : i; }
+    function colaEn(sl, i) { var N = sl.length, a = md(i + 1, N), b = md(i + 2, N); return sl[a] === '>' ? a : sl[b] === '>>' ? b : -1; }
+    function cabeza(i) { return cabezaEn(E.sl, i); }
+    function cola(i) { return colaEn(E.sl, i); }
     function cabe(sl, i, w) { return i >= 0 && sl[i] === null && (w === 1 || (i + 1 < sl.length && sl[i + 1] === null)); }
+    function valido(sl) { // cada extremo con su charm; en medio de una cadena separada solo va un charm sencillo o un eslabón base
+      for (var i = 0; i < sl.length; i++) { var x = sl[i];
+        if (esCola(x)) { var c = cabezaEn(sl, i); if (!esCharm(sl[c]) || ancho(sl[c]) !== 2 || colaEn(sl, c) !== i) return false;
+          if (x === '>>') { var m = sl[md(i - 1, sl.length)]; if (!esCadena(sl[c]) || (m !== null && !(esCharm(m) && ancho(m) === 1))) return false; } }
+        else if (esCharm(x) && ancho(x) === 2 && colaEn(sl, i) < 0) return false; }
+      return true;
+    }
+    function intentar(sl, i, h, gap) { var t = md(i + 1 + (gap ? 1 : 0), sl.length); if (sl[i] !== null || sl[t] !== null) return false; fijar(sl, i, h, gap); if (valido(sl)) return true; sl[i] = null; sl[t] = null; return false; }
+    function normalizar(sl) {
+      var out = sl.map(function () { return null; }), dob = [];
+      sl.forEach(function (h, i) { if (!esCharm(h)) return; if (ancho(h) === 2) { var t = colaEn(sl, i); dob.push({ i: i, h: h, g: t >= 0 && sl[t] === '>>' && esCadena(h) ? 1 : 0, ok: t >= 0 }); } else out[i] = h; });
+      dob.forEach(function (d) { if (!intentar(out, d.i, d.h, d.g) && d.g) intentar(out, d.i, d.h, 0); });
+      return out;
+    }
     function lugar(sl, w, desde) { // el sitio libre más cercano a "desde" donde entra una pieza de ancho w
       var N = sl.length; if (desde < 0 || desde >= N) desde = 0;
       for (var k = 0; k < N; k++) { if (cabe(sl, desde + k, w) && desde + k < N) return desde + k; if (k && cabe(sl, desde - k, w)) return desde - k; }
       return -1;
     }
-    function fijar(sl, i, h) { sl[i] = h; if (ancho(h) === 2) sl[i + 1] = '>'; }
-    function soltar(sl, i) { if (sl[i] === '>') i--; var h = sl[i]; if (!esCharm(h)) return null; sl[i] = null; if (ancho(h) === 2) sl[i + 1] = null; return h; }
-    function ajustarLargo() {
-      var N = n(), fuera = [], sob = [];
-      while (E.sl.length < N) E.sl.push(null);
-      if (E.sl.length > N) {
-        if (E.sl[N] === '>') { sob.push(E.sl[N - 1]); E.sl[N - 1] = null; }      // un doble partido por el corte
-        E.sl.splice(N).forEach(function (h) { if (esCharm(h)) sob.push(h); });
-        sob.forEach(function (h) { var i = lugar(E.sl, ancho(h), 0); if (i >= 0) fijar(E.sl, i, h); else fuera.push(nom(porH[h])); });
+    function fijar(sl, i, h, gap) { sl[i] = h; if (ancho(h) === 2) sl[md(i + 1 + (gap ? 1 : 0), sl.length)] = gap ? '>>' : '>'; }
+    function soltar(sl, i) { i = cabezaEn(sl, i); var h = sl[i]; if (!esCharm(h)) return null; if (ancho(h) === 2) { var t = colaEn(sl, i); if (t >= 0) sl[t] = null; } sl[i] = null; return h; }
+    function ajustarLargo() { // cambia el largo: cada pieza se queda donde estaba si cabe; las que no, buscan sitio; lo que no entra se avisa
+      var N = n(), fuera = [];
+      if (E.sl.length !== N) {
+        var viejo = E.sl, sl = [], sob = [], dob = [];
+        for (var k = 0; k < N; k++) sl.push(null);
+        viejo.forEach(function (h, i) { if (!esCharm(h)) return; if (ancho(h) === 2) { var t = colaEn(viejo, i); dob.push({ i: i, h: h, g: t >= 0 && viejo[t] === '>>' ? 1 : 0 }); } else if (i < N) sl[i] = h; else sob.push(h); });
+        dob.forEach(function (d) { if (!(d.i < N && (intentar(sl, d.i, d.h, d.g) || (d.g && intentar(sl, d.i, d.h, 0))))) sob.push(d.h); });
+        sob.forEach(function (h) { var i = lugar(sl, ancho(h), 0); if (i >= 0) fijar(sl, i, h, 0); else fuera.push(nom(porH[h])); });
+        E.sl = sl;
       }
       if (E.meta >= N || E.meta < 0 || E.sl[E.meta] !== null) E.meta = E.sl.indexOf(null);
       return fuera;
@@ -253,27 +274,62 @@
     var geo = null;
     function hueco(i) { return huecosEl.children[i]; }
     function pintarHueco(i) {
-      var li = hueco(i); if (!li) return; var x = E.sl[i], p = esCharm(x) ? porH[x] : null, cola = x === '>', b = li.firstChild, dob = !!p && ancho(x) === 2;
-      li.classList.toggle('es-lleno', !!p || cola); li.classList.toggle('es-cola', cola); li.classList.toggle('es-doble', dob);
+      var li = hueco(i); if (!li) return; var x = E.sl[i], p = esCharm(x) ? porH[x] : null, cola_ = esCola(x), b = li.firstChild, dob = !!p && ancho(x) === 2;
+      var t = dob ? cola(i) : -1, sep = t >= 0 && E.sl[t] === '>>', cad = (dob && esCadena(x)) || (cola_ && esCadena(E.sl[cabeza(i)]));
+      li.classList.toggle('es-lleno', !!p || cola_); li.classList.toggle('es-cola', cola_); li.classList.toggle('es-doble', dob); li.classList.toggle('es-cadena', cad);
       li.classList.toggle('es-meta', i === E.meta && x === null); li.classList.toggle('es-agotado', !!p && !hay(p));
-      var dueno = cola ? porH[E.sl[i - 1]] : p;
-      b.setAttribute('aria-label', 'Eslabón ' + (i + 1) + ': ' + (dueno ? nom(dueno) + (cola ? ' (segunda mitad del charm doble)' : ', ' + soles(dueno.p).replace('\u00a0', ' ') + (dob ? ', ocupa 2 eslabones' : '') + (hay(dueno) ? '' : ', agotado')) + '. Enter lo quita, las flechas lo mueven' : 'vacío' + (i === E.meta ? ', aquí va tu próximo charm' : '')));
+      var dueno = cola_ ? porH[E.sl[cabeza(i)]] : p;
+      b.setAttribute('aria-label', 'Eslabón ' + (i + 1) + ': ' + (dueno ? nom(dueno) + (cola_ ? (cad ? ' (otro extremo de la cadena, en el eslabón ' + (cabeza(i) + 1) + ' está el primero)' : ' (segunda mitad del charm doble)') : ', ' + soles(dueno.p).replace('\u00a0', ' ') + (dob ? ', ocupa 2 eslabones' : '') + (hay(dueno) ? '' : ', agotado')) + '. Enter lo quita, las flechas lo mueven' + (cad ? ' (este extremo)' : '') : 'vacío' + (i === E.meta ? ', aquí va tu próximo charm' : '')));
       var base = b.querySelector('.hueco__base'), ch = b.querySelector('.hueco__charm');
       var bsrc = BASE[E.base] ? IMG(BASE[E.base].i) : ''; if (base.getAttribute('src') !== bsrc) base.setAttribute('src', bsrc);
       if (p) {
         if (!ch) { ch = new Image(); ch.className = 'hueco__charm'; ch.alt = ''; ch.draggable = false; b.appendChild(ch); }
         if (ch.getAttribute('src') !== IMG(p.i)) ch.src = IMG(p.i);
         ch.classList.toggle('es-colgante', p.k === 'colgante' && !dob); ch.classList.toggle('es-doble', dob);
-        if (G && geo && geo.pts[i]) {
+        var cd = b.querySelector('.hueco__cadena');
+        if (sep && G && geo && geo.pts[i] && geo.pts[t]) { ch.style.visibility = 'hidden'; cadena(b, cd, p, geo.pts[i], geo.pts[t]); }
+        else if (G && geo && geo.pts[i]) {
+          ch.style.visibility = ''; if (cd) cd.remove();
           var pt = geo.pts[i];
-          if (dob && geo.pts[i + 1]) { // una sola pieza centrada entre sus dos eslabones, siguiendo la curva
-            var q = geo.pts[i + 1], rad = -pt.r * Math.PI / 180, dx = (q.x - pt.x) / 2, dy = (q.y - pt.y) / 2, giro = q.r - pt.r; if (giro > 180) giro -= 360; if (giro < -180) giro += 360;
+          if (dob && t >= 0 && geo.pts[t]) { // una sola pieza centrada entre sus dos eslabones, siguiendo la curva
+            var q = geo.pts[t], rad = -pt.r * Math.PI / 180, dx = (q.x - pt.x) / 2, dy = (q.y - pt.y) / 2, giro = q.r - pt.r; if (giro > 180) giro -= 360; if (giro < -180) giro += 360;
             ch._r = Math.abs(giro) > 90 ? 0 : giro / 2;
             G.set(ch, { xPercent: -50, x: dx * Math.cos(rad) - dy * Math.sin(rad), y: dx * Math.sin(rad) + dy * Math.cos(rad), rotation: ch._r, transformOrigin: '50% ' + (geo.s * 0.4).toFixed(1) + 'px' });
           } else if (p.k === 'colgante') { ch._r = -pt.r; G.set(ch, { xPercent: -50, x: 0, y: 0, rotation: ch._r, transformOrigin: '50% ' + (geo.s * 0.36).toFixed(1) + 'px' }); }
           else { ch._r = 0; G.set(ch, { clearProps: 'transform' }); }
         }
-      } else if (ch) ch.remove();
+      } else { if (ch) ch.remove(); var cd0 = b.querySelector('.hueco__cadena'); if (cd0) cd0.remove(); }
+    }
+    /* v3.5 · doble de cadena con 1 eslabón en medio: la foto se parte en 3 (extremo · centro · extremo) y la cadena se estira con
+       dos tramos dibujados que cuelgan. Los cortes van donde la cadena es más fina (medidos en cada foto). */
+    var CAD = {
+      'charm-doble-colgante-cadena-de-estrellas-1_1': { cl: 0.41, yl: 0.881, cr: 0.574, yr: 0.916, pl: 0.148, pr: 0.85, pw: 0.285, gr: 0.04, col: '#E9CD6E', ar: 0.94 },
+      'charm-doble-colgante-cadena-rosa_1': { cl: 0.401, yl: 0.926, cr: 0.566, yr: 0.954, pl: 0.13, pr: 0.869, pw: 0.249, gr: 0.025, col: '#DDCC7A', ar: 0.973 },
+      'charm-doble-colgante-cadena-de-estrellas_1': { cl: 0.298, yl: 0.582, cr: 0.707, yr: 0.544, pl: 0.125, pr: 0.872, pw: 0.24, gr: 0.018, col: '#DFC166', ar: 0.948 },
+      'colgante-estrella-matching_1': { cl: 0.417, yl: 0.941, cr: 0.575, yr: 0.941, pl: 0.161, pr: 0.869, pw: 0.252, gr: 0.028, col: '#BDBCBC', ar: 1.01 }
+    }, CAD0 = { cl: 0.4, yl: 0.9, cr: 0.6, yr: 0.9, pl: 0.14, pr: 0.86, pw: 0.26, gr: 0.025, col: '#C9C2B4', ar: 1 };
+    function infoCadena(p) { return CAD[p.i] || CAD0; }
+    function armarCadena(cd, src, f, Wi, Hr, extra) { // arma (o reusa) el dibujo; devuelve su tamaño
+      var Wc = Wi + extra, sag = extra * 0.3, clave = src + '|' + Wi.toFixed(1) + '|' + extra.toFixed(1);
+      if (cd._clave === clave) return { w: Wc, h: Hr + sag };
+      cd._clave = clave; cd.style.width = Wc.toFixed(1) + 'px'; cd.style.height = (Hr + sag).toFixed(1) + 'px';
+      var foto = function (x, y, w, desde) { return '<span class="cad__p" style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + Hr.toFixed(1) + 'px"><img src="' + src + '" alt="" draggable="false" style="position:absolute;left:' + (-desde).toFixed(1) + 'px;top:0;width:' + Wi.toFixed(1) + 'px;height:' + Hr.toFixed(1) + 'px"></span>'; };
+      if (extra < 0.5) { cd.innerHTML = foto(0, 0, Wi, 0); return { w: Wi, h: Hr }; }
+      var L = f.cl * Wi, R = (1 - f.cr) * Wi, Cw = (f.cr - f.cl) * Wi, cx = L + extra / 2, g = Math.max(1.4, f.gr * Hr * 0.75);
+      var tramo = function (x1, y1, x2, y2) { return 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'Q' + ((x1 + x2) / 2).toFixed(1) + ' ' + (Math.max(y1, y2) + Math.abs(x2 - x1) * 0.24).toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1); };
+      var d = tramo(L - 0.5, f.yl * Hr, cx + 0.5, f.yl * Hr + sag) + tramo(cx + Cw - 0.5, f.yr * Hr + sag, Wc - R + 0.5, f.yr * Hr);
+      cd.innerHTML = '<svg class="cad__t" width="' + Wc.toFixed(1) + '" height="' + (Hr + sag + extra).toFixed(1) + '" aria-hidden="true"><path d="' + d + '" stroke="' + f.col + '" stroke-width="' + (g * 0.45).toFixed(2) + '"/><path d="' + d + '" stroke="' + f.col + '" stroke-width="' + g.toFixed(2) + '" stroke-dasharray="' + (g * 1.25).toFixed(2) + ' ' + (g * 0.95).toFixed(2) + '"/></svg>' +
+        foto(0, 0, L, 0) + foto(cx, sag, Cw, f.cl * Wi) + foto(Wc - R, 0, R, f.cr * Wi);
+      return { w: Wc, h: Hr + sag };
+    }
+    function cadena(b, cd, p, pt, q) { // en el eslabón del primer extremo, en su propio marco (gira con él)
+      var f = infoCadena(p), s = geo.s, Hr = s * 1.5, Wi = Hr * f.ar, rad = -pt.r * Math.PI / 180, dx = q.x - pt.x, dy = q.y - pt.y;
+      var lx = dx * Math.cos(rad) - dy * Math.sin(rad), ly = dx * Math.sin(rad) + dy * Math.cos(rad), dist = Math.hypot(lx, ly);
+      var extra = Math.max(s * 0.4, dist - (f.pr - f.pl) * Wi), ang = Math.max(-60, Math.min(60, Math.atan2(ly, lx) * 180 / Math.PI));
+      if (!cd) { cd = document.createElement('span'); cd.className = 'hueco__cadena'; cd.setAttribute('aria-hidden', 'true'); b.appendChild(cd); }
+      armarCadena(cd, IMG(p.i), f, Wi, Hr, extra); cd._r = ang;
+      G.set(cd, { xPercent: -50, x: lx / 2, y: ly / 2, rotation: ang, transformOrigin: '50% ' + (s * 0.4).toFixed(1) + 'px' });
+      return cd;
     }
     function dibujar(anima) {
       var N = n(); geo = geometria(); huecosEl.style.setProperty('--s', geo.s + 'px');
@@ -301,7 +357,7 @@
         return { modo: 'charms', ch: lista, vac: 0, sum: sum, total: sum, agot: agot };
       }
       var ch = [], ag = [], vac = 0, s2 = 0;
-      E.sl.forEach(function (h) { if (h === null) vac++; else if (h !== '>') { var p = porH[h]; ch.push(p); if (hay(p)) s2 += p.p; else { ag.push(p); vac += ancho(h); } } });
+      E.sl.forEach(function (h) { if (h === null) vac++; else if (!esCola(h)) { var p = porH[h]; ch.push(p); if (hay(p)) s2 += p.p; else { ag.push(p); vac += ancho(h); } } });
       return { modo: 'pulsera', ch: ch, vac: vac, sum: s2, total: s2 + vac * P_BASE, agot: ag };
     }
     /* link de carrito de la tienda (Shopify): variantes reales y cantidades. No se piden datos de pago aquí. */
@@ -312,7 +368,7 @@
       if (E.modo === 'charms') { if (!E.su.length) return { ok: false, por: 'Elige al menos un charm para pagar con tarjeta.' }; E.su.forEach(function (x) { sumar(porH[x.h], x.c); }); }
       else { t.ch.forEach(function (p) { sumar(p, 1); }); var b = BASE[E.base]; if (t.vac) { if (b && hay(b)) sumar(b, t.vac); else malo = malo || 'los eslabones base no están en la tienda en línea'; } }
       if (malo) return { ok: false, por: 'Este pedido va por WhatsApp: ' + malo + '.' };
-      var nota = E.modo === 'charms' ? 'Pedido desde la web: solo charms.' : 'Pedido desde la web. Muñeca ' + E.cm + ' cm, ' + n() + ' eslabones, base ' + (E.base === 'oro' ? 'dorada' : 'plateada') + '. Orden: ' + (E.sl.map(function (h, i) { return esCharm(h) ? (i + 1) + (ancho(h) === 2 ? '-' + (i + 2) : '') + ' ' + porH[h].n : ''; }).filter(Boolean).join('; ') || 'sin charms');
+      var nota = E.modo === 'charms' ? 'Pedido desde la web: solo charms.' : 'Pedido desde la web. Muñeca ' + E.cm + ' cm, ' + n() + ' eslabones, base ' + (E.base === 'oro' ? 'dorada' : 'plateada') + '. Orden: ' + (E.sl.map(function (h, i) { return esCharm(h) ? (i + 1) + (ancho(h) === 2 ? '-' + (cola(i) + 1) + (E.sl[cola(i)] === '>>' ? ' (con el ' + (md(i + 1, n()) + 1) + ' en medio)' : '') : '') + ' ' + porH[h].n : ''; }).filter(Boolean).join('; ') || 'sin charms');
       return { ok: true, href: TIENDA + '/cart/' + orden.map(function (v) { return v + ':' + cant[v]; }).join(',') + '?storefront=true&note=' + encodeURIComponent(nota.slice(0, 900)) };
     }
     var cuentaObj = { v: 0 }, totalEl = $('#aro-total'), suTotal = $('#su-total');
@@ -322,7 +378,9 @@
         $('#su-cuenta').textContent = t.ch.length ? plural(t.ch.length, 'charm', 'charms') : 'Todavía sin charms';
         $('#su-nota').hidden = t.ch.length > 0;
         L = ['Hola Love Stories, vengo de la web. Ya tengo mi pulsera, quiero solo estos charms:', ''];
-        if (E.su.length) E.su.forEach(function (x) { var p = porH[x.h]; L.push('- ' + (x.c > 1 ? x.c + ' x ' : '') + nomPedido(p) + (hay(p) ? ' (' + S(p.p) + (x.c > 1 ? ' c/u' : '') + ')' : ' (agotado, ¿tienen otro parecido?)')); });
+        if (E.su.length) E.su.forEach(function (x) { var p = porH[x.h], sep = (x.g || []).slice(0, x.c).filter(Boolean).length;
+          var rp = esCadena(x.h) ? repartoSu() : null, donde = rp ? rp.un.filter(function (u) { return u.h === x.h && u.i >= 0; }).map(function (u) { return 'extremos en los eslabones ' + (u.i + 1) + ' y ' + (u.t + 1) + (u.g ? ' (con el ' + (md(u.i + 1, rp.K) + 1) + ' en medio)' : ' (pegados)'); }) : [];
+          L.push('- ' + (x.c > 1 ? x.c + ' x ' : '') + nomPedido(p) + (hay(p) ? ' (' + S(p.p) + (x.c > 1 ? ' c/u' : '') + ')' : ' (agotado, ¿tienen otro parecido?)') + (esDoble(p) ? ', doble' : '') + (donde.length ? ': ' + donde.join('; ') : sep ? ', la cadena con 1 eslabón en medio' : '')); });
         else L.push('Todavía no elijo, ¿me ayudan?');
         L.push('', 'Total referencial: ' + S(t.total));
       } else {
@@ -332,8 +390,8 @@
         $('#lectura').innerHTML = E.cm + '&nbsp;cm de muñeca son <b>' + plural(n(), 'eslabón', 'eslabones') + '</b>';
         $('#nota-aro').hidden = t.ch.length > 0 && mueve < 0;
         L = ['Hola Love Stories, vengo de la web. Quiero esta pulsera:', '', 'Muñeca: ' + E.cm + ' cm (' + plural(n(), 'eslabón', 'eslabones') + ')', 'Base: ' + (E.base === 'oro' ? 'dorada' : 'plateada')];
-        if (t.ch.length) { L.push('', 'Charms y su posición:'); E.sl.forEach(function (h, i) { if (!esCharm(h)) return; var p = porH[h], d = ancho(h) === 2;
-          L.push((i + 1) + (d ? '-' + (i + 2) : '') + '. ' + nomPedido(p) + (d ? ', doble' : '') + (hay(p) ? ' (' + S(p.p) + ')' : ' (agotado, ¿tienen otro parecido?)')); }); }
+        if (t.ch.length) { L.push('', 'Charms y su posición:'); E.sl.forEach(function (h, i) { if (!esCharm(h)) return; var p = porH[h], d = ancho(h) === 2, tc = d ? cola(i) : -1, sep = d && E.sl[tc] === '>>';
+          L.push((i + 1) + (d ? '-' + (tc + 1) : '') + '. ' + nomPedido(p) + (d ? ', doble' + (esCadena(h) ? ': un extremo en el eslabón ' + (i + 1) + ' y el otro en el ' + (tc + 1) + (sep ? ', con el ' + (md(i + 1, n()) + 1) + ' en medio' : ', pegados') : '') : '') + (hay(p) ? ' (' + S(p.p) + ')' : ' (agotado, ¿tienen otro parecido?)')); }); }
         else L.push('', 'Todavía no elijo charms, ¿me ayudan?');
         if (t.vac) L.push('', 'Eslabones base: ' + t.vac + ' x ' + S(P_BASE) + ' = ' + S(t.vac * P_BASE));
         L.push('Total referencial: ' + S(t.total));
@@ -372,14 +430,47 @@
       } else fin();
     }
     function quitarSuelto(h) { var i = -1; E.su.forEach(function (x, k) { if (x.h === h) i = k; }); if (i < 0) return false;
-      if (--E.su[i].c <= 0) E.su.splice(i, 1); pintarSueltos(); guardar(); pintarTotal(); aviso('Quitaste ' + nom(porH[h]) + '.'); return true; }
+      if (--E.su[i].c <= 0) E.su.splice(i, 1); else { if (E.su[i].g) E.su[i].g = E.su[i].g.slice(0, E.su[i].c); if (E.su[i].pos) E.su[i].pos = E.su[i].pos.slice(0, E.su[i].c); } pintarSueltos(); guardar(); pintarTotal(); aviso('Quitaste ' + nom(porH[h]) + '.'); return true; }
+    /* v3.5 · reparto de los charms sueltos en los eslabones de la silueta (K lugares, en círculo). Los dobles ocupan 2:
+       pegados o, si son de cadena, con 1 eslabón en medio. Las cadenas pueden tener un lugar elegido (pos); lo demás se acomoda en orden. */
+    function repartoSu(K) {
+      K = K || E.yaK || 18; var sl = [], un = [], bolsa = []; for (var k = 0; k < K; k++) sl.push(null);
+      E.su.forEach(function (x) { for (var j = 0; j < x.c; j++) un.push({ h: x.h, j: j, w: ancho(x.h), g: esCadena(x.h) && x.g && x.g[j] ? 1 : 0, pos: esCadena(x.h) && x.pos && x.pos[j] != null ? x.pos[j] : null, i: -1, t: -1 }); });
+      function ocupar(u, i) { var t = u.w === 2 ? md(i + 1 + u.g, K) : -1; if (sl[i] !== null || (t >= 0 && sl[t] !== null)) return false; sl[i] = u; if (t >= 0) sl[t] = u; u.i = i; u.t = t; return true; }
+      un.forEach(function (u) { if (u.w === 2 && u.pos !== null && u.pos < K) ocupar(u, u.pos); });
+      un.forEach(function (u) { if (u.i >= 0) return; for (var i = 0; i < K; i++) { if (u.w === 2 && i + 1 + u.g >= K) break; if (ocupar(u, i)) return; } bolsa.push(u); });
+      return { K: K, sl: sl, un: un, bolsa: bolsa };
+    }
+    function planExtremoSu(h, j, de, b) { // mover un extremo (de = lugar donde está) al lugar b
+      var r = repartoSu(), u = r.sl[de]; if (!u || u.h !== h || u.j !== j || u.w !== 2 || !esCadena(h)) return { err: '' };
+      var otro = de === u.i ? u.t : u.i, K = r.K; if (b === de || b < 0 || b >= K) return { err: '' };
+      if (r.sl[b] !== null && r.sl[b] !== u && r.sl[b].w === 2) return { err: 'Ese eslabón ya está ocupado.' }; // un charm sencillo se corre solo al siguiente lugar libre
+      if (b === otro) return { err: '' };
+      var d1 = md(b - otro, K), d2 = md(otro - b, K), cab, gap;
+      if (d1 === 1 || d1 === 2) { cab = otro; gap = d1 - 1; } else if (d2 === 1 || d2 === 2) { cab = b; gap = d2 - 1; }
+      else return { err: 'La cadena no llega tan lejos: entre sus dos extremos cabe como máximo 1 eslabón.' };
+      var mid = gap ? md(cab + 1, K) : -1; if (mid >= 0 && r.sl[mid] && r.sl[mid] !== u && r.sl[mid].w === 2) return { err: 'En medio de la cadena solo va un charm sencillo.' };
+      return { cab: cab, gap: gap, fin: md(cab + 1 + gap, K) };
+    }
+    function validosExtremoSu(h, j, de) { var r = [], K = repartoSu().K; for (var b = 0; b < K; b++) if (planExtremoSu(h, j, de, b).fin !== undefined) r.push(b); return r; }
+    function moverExtremoSu(h, j, de, b) {
+      var pl = planExtremoSu(h, j, de, b); if (pl.fin === undefined) { if (pl.err) rechazo(pl.err); return false; }
+      var x = E.su.filter(function (q) { return q.h === h; })[0]; x.g = (x.g || []).slice(0, x.c); x.pos = (x.pos || []).slice(0, x.c); while (x.g.length < x.c) x.g.push(0); while (x.pos.length < x.c) x.pos.push(null);
+      x.g[j] = pl.gap; x.pos[j] = pl.cab; pintarSueltos(); guardar(); pintarTotal(true);
+      aviso(nom(porH[h]) + ': un extremo en el eslabón ' + (pl.cab + 1) + ' y el otro en el ' + (pl.fin + 1) + (pl.gap ? ', con el ' + (md(pl.cab + 1, repartoSu().K) + 1) + ' en medio.' : ', pegados.'));
+      return b === pl.cab ? pl.cab : pl.fin;
+    }
+    function gapSuelto(h, k, g) { // v3.5: "ya tengo mi pulsera" — la cadena con su otro extremo pegado (0) o con 1 eslabón en medio (1)
+      var x = E.su.filter(function (s) { return s.h === h; })[0]; if (!x || !esCadena(h) || k >= x.c) return false;
+      x.g = (x.g || []).slice(0, x.c); while (x.g.length < x.c) x.g.push(0); if (x.g[k] === (g ? 1 : 0)) return false; x.g[k] = g ? 1 : 0;
+      pintarSueltos(); guardar(); pintarTotal(true); aviso(nom(porH[h]) + (g ? ': el otro extremo va con 1 eslabón en medio.' : ': los dos extremos van pegados.')); return true; }
     suLista.addEventListener('click', function (e) { var b = e.target.closest('.suelto'); if (!b) return; var h = b.dataset.h; if (!quitarSuelto(h)) return;
       var sig = suLista.querySelector('[data-h="' + h + '"]') || suLista.querySelector('.suelto'); if (sig && document.activeElement === document.body) sig.focus({ preventScroll: true }); });
 
     /* ---- poner y quitar ---- */
     function siguienteMeta() { var i = E.sl.indexOf(null, Math.max(0, E.meta)); if (i < 0) i = E.sl.indexOf(null); var ant = E.meta; E.meta = i; if (ant >= 0 && hueco(ant)) pintarHueco(ant); if (i >= 0) pintarHueco(i); }
     function encajar(i) { // el clic: llega, se pasa y asienta
-      var ch = hueco(i) && hueco(i).querySelector('.hueco__charm'); if (!ch || !G) return;
+      var ch = hueco(i) && (hueco(i).querySelector('.hueco__cadena') || hueco(i).querySelector('.hueco__charm')); if (!ch || !G) return;
       if (MOV) { var r0 = ch._r || 0; G.fromTo(ch, { scale: 1.32, rotation: r0 - 9 }, { scale: 1, rotation: r0, duration: A.T.est, ease: 'back.out(2.2)' });
         G.fromTo(hueco(i).firstChild, { scale: 0.9 }, { scale: 1, duration: A.T.est, ease: A.CLIC }); }
       else A.fundir(ch);
@@ -390,15 +481,17 @@
       if (!hay(p)) { rechazo(nom(p) + ' se agotó por ahora. Escríbenos y te avisamos cuando vuelva.'); return false; }
       if (E.modo === 'charms') { sumarSuelto(h, desde); return true; }
       var w = ancho(h), N = n(), nota = '';
-      if (forzar && i >= 0) { if (w === 2 && i + 1 >= N) i = N - 2; soltar(E.sl, i); if (w === 2) soltar(E.sl, i + 1); }
+      if (forzar && i >= 0) { if (w === 2 && i + 1 >= N) i = N - 2; var sl0 = E.sl.slice(); soltar(sl0, i); if (w === 2) soltar(sl0, i + 1); fijar(sl0, i, h, 0);
+        if (!valido(sl0)) { rechazo('Ahí no entra: en medio de una cadena solo va un charm sencillo o un eslabón base.'); return false; }
+        sl0[i] = null; if (w === 2) sl0[i + 1] = null; E.sl = sl0; }
       else if (w === 2) { var d = (i == null || i < 0) ? E.meta : i, j = cabe(E.sl, d, 2) ? d : lugar(E.sl, 2, d < 0 ? 0 : d);
         if (j < 0) { rechazo(E.sl.indexOf(null) < 0 ? 'Tu pulsera ya está completa. Quita un charm o súbele la talla.' : 'Este charm ocupa 2 eslabones seguidos y no hay dos libres juntos. Mueve o quita un charm, o súbele la talla.'); return false; }
         if (j !== d && d >= 0) nota = ' Va en los eslabones ' + (j + 1) + ' y ' + (j + 2) + ', donde hay dos libres juntos.'; i = j; }
       else { if (i == null || i < 0 || E.sl[i] !== null) i = E.meta; if (i < 0 || E.sl[i] !== null) i = E.sl.indexOf(null);
         if (i < 0) { rechazo('Tu pulsera ya está completa. Quita un charm o súbele la talla.'); return false; } }
-      E.sl[i] = h; if (w === 2) E.sl[i + 1] = '>';        // el lugar queda tomado ya (dos toques seguidos no chocan)
+      fijar(E.sl, i, h, 0);        // el lugar queda tomado ya (dos toques seguidos no chocan)
       var fin = function () { if (E.sl[i] !== h) return; for (var k = 0; k < N; k++) pintarHueco(k); encajar(i); if (E.sl[E.meta] !== null || E.meta < 0) { E.meta = i; siguienteMeta(); } guardar(); pintarTotal();
-        aviso(nom(p) + ' en el eslabón ' + (i + 1) + (w === 2 ? ' y ' + (i + 2) : '') + '.' + nota + ' Total referencial ' + soles(totales().total).replace('\u00a0', ' ') + '.'); if (nota && window.LS_toast) window.LS_toast(nom(p) + ' ocupa 2 eslabones.' + nota); };
+        aviso(nom(p) + ' en el eslabón ' + (i + 1) + (w === 2 ? ' y ' + (md(i + 1, N) + 1) : '') + '.' + nota + ' Total referencial ' + soles(totales().total).replace('\u00a0', ' ') + '.'); if (nota && window.LS_toast) window.LS_toast(nom(p) + ' ocupa 2 eslabones.' + nota); };
       if (MOV && desde && aro.offsetParent) { // vuela desde la bandeja hasta su eslabón
         var a = desde.getBoundingClientRect(), b = hueco(i).getBoundingClientRect(), v = desde.cloneNode(); v.className = 'vuela'; v.removeAttribute('loading');
         v.style.width = a.width + 'px'; v.style.height = 'auto'; document.body.appendChild(v);
@@ -407,7 +500,7 @@
       return true;
     }
     function quitar(i) {
-      i = cabeza(i); var h = E.sl[i]; if (!esCharm(h)) return; var ch = hueco(i).querySelector('.hueco__charm');
+      i = cabeza(i); var h = E.sl[i]; if (!esCharm(h)) return; var ch = hueco(i).querySelector('.hueco__cadena') || hueco(i).querySelector('.hueco__charm');
       var fin = function () { if (E.sl[i] !== h) return; soltar(E.sl, i); E.meta = i; for (var k = 0; k < n(); k++) pintarHueco(k); guardar(); pintarTotal(); aviso('Quitaste ' + nom(porH[h]) + '.'); };
       if (G && ch) G.to(ch, MOV ? { scale: 0.5, opacity: 0, duration: A.T.rap, ease: 'power2.in', onComplete: fin } : { opacity: 0, duration: 0.12, ease: 'none', onComplete: fin }); else fin();
     }
@@ -424,19 +517,48 @@
     /* ---- mover un charm ya puesto a otro eslabón (si el destino está ocupado, se intercambian) ---- */
     function mover(a, b) {
       a = cabeza(a); var h = E.sl[a]; if (!esCharm(h)) return false;
-      var w = ancho(h), N = n(), sl = E.sl.slice();
-      if (b < 0 || b >= N) return false; if (sl[b] === '>' && b - 1 !== a) b--; if (w === 2 && b + 1 >= N) b = N - 2; if (w === 2 && b === a + 1 && b + 1 >= N) return false;
+      var w = ancho(h), N = n(), sl = E.sl.slice(), gap = w === 2 && E.sl[cola(a)] === '>>' ? 1 : 0;
+      if (b < 0 || b >= N) return false; if (esCola(sl[b]) && cabezaEn(sl, b) !== a) b = cabezaEn(sl, b); if (w === 2 && b + 1 + gap >= N) b = N - 2 - gap; if (w === 2 && b === a + 1 && b + 1 + gap >= N) return false;
       if (b === a) return false;
       soltar(sl, a);
-      var fuera = [], celdas = w === 2 ? [b, b + 1] : [b];
+      var fuera = [], celdas = w === 2 ? [b, b + 1 + gap] : [b];
       celdas.forEach(function (c) { var x = soltar(sl, c); if (x) fuera.push(x); });
-      fijar(sl, b, h);
-      var donde = [], ok = fuera.every(function (x) { var pos = lugar(sl, ancho(x), a); if (pos < 0) return false; fijar(sl, pos, x); donde.push(pos); return true; });
+      fijar(sl, b, h, gap);
+      var donde = [], ok = fuera.every(function (x) { var pos = lugar(sl, ancho(x), a); if (pos < 0) return false; fijar(sl, pos, x, 0); donde.push(pos); return true; });
       if (!ok) { rechazo('No hay dos eslabones libres juntos para intercambiarlos. Quita un charm primero.'); return false; }
+      if (!valido(sl)) { rechazo('Ahí no entra: en medio de una cadena solo va un charm sencillo o un eslabón base.'); return false; }
       E.sl = sl; if (E.sl[E.meta] !== null) E.meta = E.sl.indexOf(null);
       for (var k = 0; k < N; k++) pintarHueco(k); encajar(b); donde.forEach(encajar); guardar(); pintarTotal(true);
       aviso(nom(porH[h]) + ' ahora está en el eslabón ' + (b + 1) + (fuera.length ? ', y ' + fuera.map(function (x) { return nom(porH[x]); }).join(' y ') + ' cambió de lugar' : '') + '.');
       return b;
+    }
+    /* v3.5 · cada extremo de un doble de cadena se mueve por separado: el otro extremo queda al lado o con 1 eslabón en medio */
+    function planExtremo(e, b) {
+      var N = n(), h0 = cabeza(e), h = E.sl[h0]; if (!esCadena(h)) return { err: '' };
+      var otro = e === h0 ? cola(h0) : h0;
+      if (b < 0 || b >= N || b === e || otro < 0) return { err: '' };
+      if (E.sl[b] !== null) return { err: b === otro ? '' : 'Ese eslabón ya está ocupado.' };
+      var d1 = md(b - otro, N), d2 = md(otro - b, N), cab, gap;
+      if (d1 === 1 || d1 === 2) { cab = otro; gap = d1 - 1; } else if (d2 === 1 || d2 === 2) { cab = b; gap = d2 - 1; }
+      else return { err: 'La cadena no llega tan lejos: entre sus dos extremos cabe como máximo 1 eslabón.' };
+      var sl = E.sl.slice(); soltar(sl, h0); fijar(sl, cab, h, gap);
+      if (!valido(sl)) return { err: 'En medio de la cadena solo va un charm sencillo o un eslabón base.' };
+      return { sl: sl, cab: cab, gap: gap, fin: md(cab + 1 + gap, N) };
+    }
+    function validosExtremo(e) { var r = []; for (var b = 0; b < n(); b++) if (planExtremo(e, b).sl) r.push(b); return r; }
+    function moverExtremo(e, b) {
+      var pl = planExtremo(e, b); if (!pl.sl) { if (pl.err) rechazo(pl.err); return false; }
+      var h = E.sl[cabeza(e)]; E.sl = pl.sl; if (E.meta < 0 || E.sl[E.meta] !== null) E.meta = E.sl.indexOf(null);
+      for (var k = 0; k < n(); k++) pintarHueco(k); encajar(pl.cab); guardar(); pintarTotal(true);
+      aviso(nom(porH[h]) + ': un extremo en el eslabón ' + (pl.cab + 1) + ' y el otro en el ' + (pl.fin + 1) + (pl.gap ? ', con el ' + (md(pl.cab + 1, n()) + 1) + ' en medio.' : ', pegados.'));
+      return b;
+    }
+    function marcarValidos(lista) { $$('.hueco.es-valido', huecosEl).forEach(function (x) { x.classList.remove('es-valido'); }); lista.forEach(function (k) { if (hueco(k)) hueco(k).classList.add('es-valido'); }); }
+    function fantasma(e) { // lo que se ve en la mano al arrastrar un extremo: su placa, recortada de la foto
+      var p = porH[E.sl[cabeza(e)]], f = infoCadena(p), s = geo.s, Hr = s * 1.5, Wi = Hr * f.ar, w = f.pw * Wi * 1.3, hh = Hr * 0.36, x0 = (e === cabeza(e) ? f.pl : f.pr) * Wi - w / 2;
+      var v = document.createElement('span'); v.className = 'vuela vuela--mano vuela--placa'; v.style.width = w.toFixed(1) + 'px'; v.style.height = hh.toFixed(1) + 'px';
+      v.innerHTML = '<img src="' + IMG(p.i) + '" alt="" style="position:absolute;top:0;left:' + (-x0).toFixed(1) + 'px;width:' + Wi.toFixed(1) + 'px;height:' + Hr.toFixed(1) + 'px">';
+      document.body.appendChild(v); return { v: v, w: w, h: hh };
     }
     function cercaXY(cx, cy) {
       var mejor = -1, dm = 1e9;
@@ -451,34 +573,39 @@
     var elige = false, moverBtn = $('#mover-btn');
     function elegir(on) { elige = on; if (moverBtn) moverBtn.setAttribute('aria-pressed', String(on)); if (on) { notaAro.textContent = 'toca el charm que quieres mover'; notaAro.classList.add('es-mover'); notaAro.hidden = false; } else if (mueve < 0) { notaAro.textContent = NOTA0; notaAro.classList.remove('es-mover'); notaAro.hidden = totales().ch.length > 0; } }
     if (moverBtn) moverBtn.addEventListener('click', function (e) { e.stopPropagation(); if (mueve >= 0) { salirMover(); return; } elegir(!elige); });
-    function salirMover() { if (elige) elegir(false); if (mueve < 0) return; var li = hueco(mueve); if (li) li.classList.remove('es-mueve'); mueve = -1; if (moverBtn) moverBtn.setAttribute('aria-pressed', 'false'); notaAro.textContent = NOTA0; notaAro.classList.remove('es-mover'); notaAro.hidden = totales().ch.length > 0; }
-    function entrarMover(i) { salirMover(); mueve = i; if (moverBtn) moverBtn.setAttribute('aria-pressed', 'true'); hueco(i).classList.add('es-mueve'); notaAro.textContent = 'ahora toca dónde va'; notaAro.classList.add('es-mover'); notaAro.hidden = false;
+    function salirMover() { if (elige) elegir(false); marcarValidos([]); if (mueve < 0) return; var li = hueco(mueve); if (li) li.classList.remove('es-mueve'); mueve = -1; if (moverBtn) moverBtn.setAttribute('aria-pressed', 'false'); notaAro.textContent = NOTA0; notaAro.classList.remove('es-mover'); notaAro.hidden = totales().ch.length > 0; }
+    function entrarMover(i) { salirMover(); mueve = i; var ext = esCadena(E.sl[cabeza(i)]); if (moverBtn) moverBtn.setAttribute('aria-pressed', 'true'); hueco(i).classList.add('es-mueve'); notaAro.textContent = ext ? 'toca dónde va este extremo' : 'ahora toca dónde va'; notaAro.classList.add('es-mover'); notaAro.hidden = false; if (ext) marcarValidos(validosExtremo(i));
       if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} } if (MOV) G.fromTo(hueco(i).firstChild, { scale: 1.18 }, { scale: 1, duration: A.T.est, ease: A.CLIC });
-      aviso('Moviendo ' + nom(porH[E.sl[i]]) + '. Toca el eslabón donde lo quieres.'); }
+      aviso('Moviendo ' + nom(porH[E.sl[cabeza(i)]]) + (ext ? ', este extremo. Toca un eslabón marcado: al lado del otro extremo o dejando 1 en medio.' : '. Toca el eslabón donde lo quieres.')); }
     huecosEl.addEventListener('pointerdown', function (e) {
-      var li = e.target.closest('.hueco'); if (!li) return; var i = cabeza(+li.dataset.i); if (!esCharm(E.sl[i])) return;
-      if (e.pointerType === 'touch') { lpXY = [e.clientX, e.clientY]; clearTimeout(lp); lp = setTimeout(function () { lp = null; tragar = true; entrarMover(i); }, 380); return; }
+      var li = e.target.closest('.hueco'); if (!li) return; var r = +li.dataset.i, i = cabeza(r); if (!esCharm(E.sl[i])) return;
+      var ext = esCadena(E.sl[i]) ? r : -1; // un doble de cadena se agarra por el extremo tocado
+      if (e.pointerType === 'touch') { lpXY = [e.clientX, e.clientY]; clearTimeout(lp); lp = setTimeout(function () { lp = null; tragar = true; entrarMover(ext >= 0 ? ext : i); }, 380); return; }
       if (e.button !== 0) return;
-      arr = { i: i, x: e.clientX, y: e.clientY, on: false, v: null, ch: hueco(i).querySelector('.hueco__charm') };
+      arr = { i: i, ext: ext, x: e.clientX, y: e.clientY, on: false, v: null, ch: hueco(i).querySelector('.hueco__cadena') || hueco(i).querySelector('.hueco__charm') };
     });
     huecosEl.addEventListener('contextmenu', function (e) { if (lp === null && tragar) e.preventDefault(); });
     addEventListener('pointermove', function (e) {
       if (lp && Math.hypot(e.clientX - lpXY[0], e.clientY - lpXY[1]) > 10) { clearTimeout(lp); lp = null; }
       if (!arr) return;
       if (!arr.on) { if (Math.hypot(e.clientX - arr.x, e.clientY - arr.y) < 7 || !arr.ch) return;
-        arr.on = true; var r = arr.ch.getBoundingClientRect(), v = arr.ch.cloneNode(); v.className = 'vuela vuela--mano'; v.style.width = arr.ch.offsetWidth + 'px'; v.style.height = arr.ch.offsetHeight + 'px'; document.body.appendChild(v);
+        arr.on = true;
+        if (arr.ext >= 0) { var fz = fantasma(arr.ext), re = hueco(arr.ext).getBoundingClientRect(); arr.v = fz.v; arr.w = fz.w; arr.h = fz.h; arr.ch.style.opacity = '0.4'; document.documentElement.classList.add('es-arrastrando'); marcarValidos(validosExtremo(arr.ext));
+          if (G) G.set(arr.v, { x: re.left + re.width / 2 - arr.w / 2, y: re.top + re.height / 2 - arr.h / 2, scale: 1.12, rotation: -5 }); }
+        else { var r = arr.ch.getBoundingClientRect(), v = arr.ch.cloneNode(); v.className = 'vuela vuela--mano'; v.style.width = arr.ch.offsetWidth + 'px'; v.style.height = arr.ch.offsetHeight + 'px'; document.body.appendChild(v);
         arr.v = v; arr.w = arr.ch.offsetWidth; arr.h = arr.ch.offsetHeight; arr.ch.style.opacity = '0.25'; document.documentElement.classList.add('es-arrastrando');
-        if (G) G.set(v, { x: r.left + r.width / 2 - arr.w / 2, y: r.top + r.height / 2 - arr.h / 2, scale: 1.12, rotation: -5 }); }
+        if (G) G.set(v, { x: r.left + r.width / 2 - arr.w / 2, y: r.top + r.height / 2 - arr.h / 2, scale: 1.12, rotation: -5 }); } }
       var x = e.clientX - arr.w / 2, y = e.clientY - arr.h * 0.35;
       if (G) G.set(arr.v, { x: x, y: y }); else arr.v.style.transform = 'translate(' + x + 'px,' + y + 'px)';
-      marcar(cercaXY(e.clientX, e.clientY), ancho(E.sl[arr.i]));
+      marcar(cercaXY(e.clientX, e.clientY), arr.ext >= 0 ? 1 : ancho(E.sl[arr.i]));
     }, { passive: true });
     function finArrastre(e, cancela) {
       clearTimeout(lp); lp = null; if (!arr) return; var a = arr; arr = null; if (!a.on) return;
-      tragar = true; setTimeout(function () { tragar = false; }, 80); marcar(-1); document.documentElement.classList.remove('es-arrastrando');
-      var j = cancela ? -1 : cercaXY(e.clientX, e.clientY), fue = j >= 0 ? mover(a.i, j) : false, ch = hueco(a.i) && hueco(a.i).querySelector('.hueco__charm');
+      tragar = true; setTimeout(function () { tragar = false; }, 80); marcar(-1); marcarValidos([]); document.documentElement.classList.remove('es-arrastrando');
+      var j = cancela ? -1 : cercaXY(e.clientX, e.clientY), fue = j >= 0 ? (a.ext >= 0 ? (j === a.ext ? false : moverExtremo(a.ext, j)) : mover(a.i, j)) : false, ch = hueco(a.i) && hueco(a.i).querySelector('.hueco__charm');
       if (a.ch) a.ch.style.opacity = ''; if (ch) ch.style.opacity = '';
       if (fue !== false || !G || !MOV) { a.v.remove(); return; }
+      if (a.ext >= 0) { var rx = hueco(a.ext).getBoundingClientRect(); G.to(a.v, { x: rx.left + rx.width / 2 - a.w / 2, y: rx.top + rx.height / 2 - a.h / 2, scale: 1, rotation: 0, duration: 0.45, ease: 'elastic.out(1,0.6)', onComplete: function () { a.v.remove(); } }); return; }
       var r = a.ch.getBoundingClientRect(); // no entró: vuelve a su sitio con elástico
       G.to(a.v, { x: r.left + r.width / 2 - a.w / 2, y: r.top + r.height / 2 - a.h / 2, scale: 1, rotation: 0, duration: 0.45, ease: 'elastic.out(1,0.6)', onStart: function () { a.ch.style.opacity = '0'; }, onComplete: function () { a.v.remove(); a.ch.style.opacity = ''; } });
     }
@@ -486,8 +613,8 @@
     huecosEl.addEventListener('click', function (e) {
       var li = e.target.closest('.hueco'); if (!li) return; var i = +li.dataset.i;
       if (tragar) { tragar = false; return; }
-      if (mueve >= 0) { var de = mueve; salirMover(); if (cabeza(i) !== de) mover(de, i); return; }
-      if (elige) { if (esCharm(E.sl[cabeza(i)])) { elige = false; entrarMover(cabeza(i)); } return; }
+      if (mueve >= 0) { var de = mueve; salirMover(); if (esCadena(E.sl[cabeza(de)])) { if (i !== de) moverExtremo(de, i); } else if (cabeza(i) !== de) mover(de, i); return; }
+      if (elige) { var c0 = cabeza(i); if (esCharm(E.sl[c0])) { elige = false; entrarMover(esCadena(E.sl[c0]) ? i : c0); } return; }
       if (E.sl[i] !== null) quitar(i); else { var ant = E.meta; E.meta = i; if (ant >= 0) pintarHueco(ant); pintarHueco(i); if (MOV) G.fromTo(li.firstChild, { scale: 0.86 }, { scale: 1, duration: A.T.est, ease: A.CLIC }); }
     });
     document.addEventListener('click', function (e) { if ((mueve >= 0 || elige) && !e.target.closest('#huecos')) salirMover(); });
@@ -496,6 +623,8 @@
       if (e.key === 'Escape') { salirMover(); return; }
       if (!d) return; e.preventDefault();
       if (!esCharm(E.sl[i])) { var k = Math.max(0, Math.min(n() - 1, +li.dataset.i + d)); hueco(k).firstChild.focus(); return; }
+      if (esCadena(E.sl[i])) { var r0 = +li.dataset.i, otro = r0 === i ? cola(i) : i, bx = md(r0 + d, n()); if (bx === otro) bx = md(r0 + 2 * d, n()); // un extremo de la cadena
+        var fe = moverExtremo(r0, bx); if (fe !== false) hueco(fe).firstChild.focus(); return; }
       var w = ancho(E.sl[i]), dest = d > 0 ? i + w : i - 1; if (dest < 0 || dest >= n()) return;
       if (d > 0 && w === 2) dest = i + 1;
       var fue = mover(i, dest); if (fue !== false) hueco(fue).firstChild.focus();
@@ -610,7 +739,7 @@
       G.from('.aro__centro', { opacity: 0, scale: 0.9, duration: A.T.len, ease: A.SUAVE, scrollTrigger: { trigger: aro, start: 'top 78%', once: true }, delay: 0.3 });
     }
     function resumen() { var t = totales(); return { total: t.total, det: t.modo === 'charms' ? 'tus charms, ' + t.ch.length : t.ch.length ? 'tu pulsera, ' + plural(t.ch.length, 'charm', 'charms') : 'tu pulsera, ' + n() + ' eslabones' }; }
-    window.LS_pulsera = { estado: E, poner: poner, quitar: quitar, mover: mover, talla: talla, totales: totales, agregar: agregar, modo: modo, resumen: resumen, quitarSuelto: quitarSuelto, catalogo: { charms: CHARMS, porH: porH, hay: hay, esDoble: esDoble, nom: nom, nomPedido: nomPedido, img: IMG, bases: BASE } };
+    window.LS_pulsera = { estado: E, poner: poner, quitar: quitar, mover: mover, moverExtremo: moverExtremo, validosExtremo: validosExtremo, talla: talla, totales: totales, agregar: agregar, modo: modo, resumen: resumen, quitarSuelto: quitarSuelto, gapSuelto: gapSuelto, repartoSu: repartoSu, moverExtremoSu: moverExtremoSu, validosExtremoSu: validosExtremoSu, rechazo: rechazo, aviso: aviso, catalogo: { charms: CHARMS, porH: porH, hay: hay, esDoble: esDoble, esCadena: esCadena, nom: nom, nomPedido: nomPedido, img: IMG, bases: BASE, infoCadena: infoCadena, armarCadena: armarCadena } };
   });
 })();
 

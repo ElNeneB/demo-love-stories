@@ -523,3 +523,27 @@ html .capa .frase--bajo .fr__raya path{fill:none;stroke:var(--fucsia);stroke-wid
 .reg__globo small{font-size:.7rem;opacity:.85}
 @media (prefers-reduced-motion:reduce){.reg__ch:hover img{transform:none}}
 @media (max-width:899px){.cuenta__mas{margin-right:.16em}}
+
+/* ============ V3.5 · pedido 1: dobles de cadena con sus extremos separados (máx. 1 eslabón en medio) ============ */
+.hueco__cadena{position:absolute;left:50%;top:0;display:block;pointer-events:none;z-index:1}
+.cad__p{position:absolute;display:block;overflow:hidden}
+.cad__t{position:absolute;left:0;top:0;overflow:visible;fill:none;stroke-linecap:round;pointer-events:none;filter:drop-shadow(0 .15rem .12rem rgba(61,10,36,.18))}
+.hueco__b .hueco__cadena img,.ya__dob .cad__p img{max-width:none;transform:none!important;object-fit:fill}
+.hueco.es-agotado .hueco__cadena{filter:grayscale(1);opacity:.55}
+.hueco.es-valido .hueco__b{outline:2.5px dashed var(--fucsia);outline-offset:3px;background:rgba(200,19,111,.08)}
+.hueco.es-valido.es-cerca .hueco__b{outline:3px solid var(--fucsia);outline-offset:3px}
+.vuela--placa{display:block;overflow:hidden}
+.vuela--placa img{max-width:none}
+@media (prefers-reduced-motion:no-preference){.hueco.es-valido .hueco__b{animation:cad-late 1.1s ease-in-out infinite}}
+@keyframes cad-late{50%{outline-offset:5px}}
+/* "ya tengo mi pulsera": dobles sobre la silueta */
+.ya__dob{position:absolute;left:0;top:0;z-index:2;display:block;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(61,10,36,.3))}
+.ya__dob>img{display:block;width:100%;height:100%;object-fit:contain}
+.ya__dob.es-agotado{filter:grayscale(1);opacity:.55}
+.ya__s.es-extremo .ya__sil{visibility:hidden}
+.ya__s.es-cadena{z-index:3}
+@media (hover:hover) and (pointer:fine){.ya__s.es-cadena{cursor:grab}}
+.ya__s.es-valido{outline:2.5px dashed var(--fucsia);outline-offset:2px;border-radius:.45rem;background:rgba(200,19,111,.08)}
+.ya__s.es-valido.es-cerca,.ya__s.es-mueve{outline:3px solid var(--fucsia);outline-offset:2px;border-radius:.45rem}
+.ya__s:focus-visible{outline:3px solid var(--vino);outline-offset:3px;border-radius:.45rem}
+.ya__mano{display:block;border:2.5px dashed var(--fucsia);border-radius:.5rem;background:rgba(252,251,248,.5)}
