@@ -286,51 +286,43 @@
         if (!ch) { ch = new Image(); ch.className = 'hueco__charm'; ch.alt = ''; ch.draggable = false; b.appendChild(ch); }
         if (ch.getAttribute('src') !== IMG(p.i)) ch.src = IMG(p.i);
         ch.classList.toggle('es-colgante', p.k === 'colgante' && !dob); ch.classList.toggle('es-doble', dob);
-        var cd = b.querySelector('.hueco__cadena');
-        if (sep && G && geo && geo.pts[i] && geo.pts[t]) { ch.style.visibility = 'hidden'; cadena(b, cd, p, geo.pts[i], geo.pts[t]); }
+        var kc = dob && cad && window.LS_cadena ? LS_cadena.kit(p.i) : null;
+        if (kc && G && geo && geo.pts[i] && t >= 0 && geo.pts[t]) { ch.style.visibility = 'hidden'; placaDe(i, kc, geo.pts[i].x > geo.pts[t].x + 0.5 ? 1 : 0); sincCadenas(); } // v3.6: placa en cada extremo + cadena que cuelga
         else if (G && geo && geo.pts[i]) {
-          ch.style.visibility = ''; if (cd) cd.remove();
+          ch.style.visibility = ''; sinPlaca(b);
           var pt = geo.pts[i];
           if (dob && t >= 0 && geo.pts[t]) { // una sola pieza centrada entre sus dos eslabones, siguiendo la curva
             var q = geo.pts[t], rad = -pt.r * Math.PI / 180, dx = (q.x - pt.x) / 2, dy = (q.y - pt.y) / 2, giro = q.r - pt.r; if (giro > 180) giro -= 360; if (giro < -180) giro += 360;
+            ch.style.width = (Math.hypot(q.x - pt.x, q.y - pt.y) + geo.s).toFixed(1) + 'px'; // v3.6: mide justo 2 eslabones de ancho y 1 de alto
             ch._r = Math.abs(giro) > 90 ? 0 : giro / 2;
             G.set(ch, { xPercent: -50, x: dx * Math.cos(rad) - dy * Math.sin(rad), y: dx * Math.sin(rad) + dy * Math.cos(rad), rotation: ch._r, transformOrigin: '50% ' + (geo.s * 0.4).toFixed(1) + 'px' });
           } else if (p.k === 'colgante') { ch._r = -pt.r; G.set(ch, { xPercent: -50, x: 0, y: 0, rotation: ch._r, transformOrigin: '50% ' + (geo.s * 0.36).toFixed(1) + 'px' }); }
           else { ch._r = 0; G.set(ch, { clearProps: 'transform' }); }
+          if (!dob && ch.style.width) ch.style.width = '';
         }
-      } else { if (ch) ch.remove(); var cd0 = b.querySelector('.hueco__cadena'); if (cd0) cd0.remove(); }
+      } else {
+        if (ch) ch.remove();
+        var hc = cola_ && cad ? cabeza(i) : -1, pc = hc >= 0 ? porH[E.sl[hc]] : null, k2 = pc && window.LS_cadena && geo && geo.pts[hc] ? LS_cadena.kit(pc.i) : null;
+        if (k2) { placaDe(i, k2, geo.pts[hc].x > geo.pts[i].x + 0.5 ? 0 : 1); sincCadenas(); } else sinPlaca(b);
+      }
     }
-    /* v3.5 · doble de cadena con 1 eslabón en medio: la foto se parte en 3 (extremo · centro · extremo) y la cadena se estira con
-       dos tramos dibujados que cuelgan. Los cortes van donde la cadena es más fina (medidos en cada foto). */
-    var CAD = {
-      'charm-doble-colgante-cadena-de-estrellas-1_1': { cl: 0.41, yl: 0.881, cr: 0.574, yr: 0.916, pl: 0.148, pr: 0.85, pw: 0.285, gr: 0.04, col: '#E9CD6E', ar: 0.94 },
-      'charm-doble-colgante-cadena-rosa_1': { cl: 0.401, yl: 0.926, cr: 0.566, yr: 0.954, pl: 0.13, pr: 0.869, pw: 0.249, gr: 0.025, col: '#DDCC7A', ar: 0.973 },
-      'charm-doble-colgante-cadena-de-estrellas_1': { cl: 0.298, yl: 0.582, cr: 0.707, yr: 0.544, pl: 0.125, pr: 0.872, pw: 0.24, gr: 0.018, col: '#DFC166', ar: 0.948 },
-      'colgante-estrella-matching_1': { cl: 0.417, yl: 0.941, cr: 0.575, yr: 0.941, pl: 0.161, pr: 0.869, pw: 0.252, gr: 0.028, col: '#BDBCBC', ar: 1.01 }
-    }, CAD0 = { cl: 0.4, yl: 0.9, cr: 0.6, yr: 0.9, pl: 0.14, pr: 0.86, pw: 0.26, gr: 0.025, col: '#C9C2B4', ar: 1 };
-    function infoCadena(p) { return CAD[p.i] || CAD0; }
-    function armarCadena(cd, src, f, Wi, Hr, extra) { // arma (o reusa) el dibujo; devuelve su tamaño
-      var Wc = Wi + extra, sag = extra * 0.3, clave = src + '|' + Wi.toFixed(1) + '|' + extra.toFixed(1);
-      if (cd._clave === clave) return { w: Wc, h: Hr + sag };
-      cd._clave = clave; cd.style.width = Wc.toFixed(1) + 'px'; cd.style.height = (Hr + sag).toFixed(1) + 'px';
-      var foto = function (x, y, w, desde) { return '<span class="cad__p" style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + Hr.toFixed(1) + 'px"><img src="' + src + '" alt="" draggable="false" style="position:absolute;left:' + (-desde).toFixed(1) + 'px;top:0;width:' + Wi.toFixed(1) + 'px;height:' + Hr.toFixed(1) + 'px"></span>'; };
-      if (extra < 0.5) { cd.innerHTML = foto(0, 0, Wi, 0); return { w: Wi, h: Hr }; }
-      var L = f.cl * Wi, R = (1 - f.cr) * Wi, Cw = (f.cr - f.cl) * Wi, cx = L + extra / 2, g = Math.max(1.4, f.gr * Hr * 0.75);
-      var tramo = function (x1, y1, x2, y2) { return 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'Q' + ((x1 + x2) / 2).toFixed(1) + ' ' + (Math.max(y1, y2) + Math.abs(x2 - x1) * 0.24).toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1); };
-      var d = tramo(L - 0.5, f.yl * Hr, cx + 0.5, f.yl * Hr + sag) + tramo(cx + Cw - 0.5, f.yr * Hr + sag, Wc - R + 0.5, f.yr * Hr);
-      cd.innerHTML = '<svg class="cad__t" width="' + Wc.toFixed(1) + '" height="' + (Hr + sag + extra).toFixed(1) + '" aria-hidden="true"><path d="' + d + '" stroke="' + f.col + '" stroke-width="' + (g * 0.45).toFixed(2) + '"/><path d="' + d + '" stroke="' + f.col + '" stroke-width="' + g.toFixed(2) + '" stroke-dasharray="' + (g * 1.25).toFixed(2) + ' ' + (g * 0.95).toFixed(2) + '"/></svg>' +
-        foto(0, 0, L, 0) + foto(cx, sag, Cw, f.cl * Wi) + foto(Wc - R, 0, R, f.cr * Wi);
-      return { w: Wc, h: Hr + sag };
-    }
-    function cadena(b, cd, p, pt, q) { // en el eslabón del primer extremo, en su propio marco (gira con él)
-      var f = infoCadena(p), s = geo.s, Hr = s * 1.5, Wi = Hr * f.ar, rad = -pt.r * Math.PI / 180, dx = q.x - pt.x, dy = q.y - pt.y;
-      var lx = dx * Math.cos(rad) - dy * Math.sin(rad), ly = dx * Math.sin(rad) + dy * Math.cos(rad), dist = Math.hypot(lx, ly);
-      var extra = Math.max(s * 0.4, dist - (f.pr - f.pl) * Wi), ang = Math.max(-60, Math.min(60, Math.atan2(ly, lx) * 180 / Math.PI));
-      if (!cd) { cd = document.createElement('span'); cd.className = 'hueco__cadena'; cd.setAttribute('aria-hidden', 'true'); b.appendChild(cd); }
-      armarCadena(cd, IMG(p.i), f, Wi, Hr, extra); cd._r = ang;
-      G.set(cd, { xPercent: -50, x: lx / 2, y: ly / 2, rotation: ang, transformOrigin: '50% ' + (s * 0.4).toFixed(1) + 'px' });
-      return cd;
-    }
+    /* v3.6 · cadenas que cuelgan: cada extremo lleva su placa (gira con el eslabón) y la cadena va en una capa que no gira (js/cadena-cuelga.js) */
+    function placaDe(i, k, lado) { var b = hueco(i).firstChild, e = b.querySelector('.hueco__placa'); if (!e) { e = document.createElement('span'); e.className = 'hueco__placa'; e.setAttribute('aria-hidden', 'true'); b.appendChild(e); } e._lado = lado; return LS_cadena.placa(e, k, lado, geo.s); }
+    function sinPlaca(b) { var e = b.querySelector('.hueco__placa'); if (e) { e.remove(); sincCadenas(); } }
+    var capaCad = null, sincT = false;
+    function hondoCad(A, B, R) { // las cadenas de arriba no tapan el total del centro ni el botón "Mover un charm": se acortan lo justo
+      var h = 1e9, m = geo.s * 0.7;
+      [$('.aro__centro', aro), $('#mover-btn')].forEach(function (c) { if (!c || !c.offsetParent) return; var q = c.getBoundingClientRect(), top = q.top - R.top, l = q.left - R.left;
+        if (Math.max(A[1], B[1]) < top && Math.max(A[0], B[0]) + m > l && Math.min(A[0], B[0]) - m < l + q.width) h = Math.min(h, Math.max(geo.s * 0.9, top - Math.max(A[1], B[1]) - 2)); });
+      return h; }
+    function sincCadenas() { if (sincT) return; sincT = true; Promise.resolve().then(function () { sincT = false; if (!window.LS_cadena || !geo) return;
+      if (!capaCad) { capaCad = document.createElement('div'); capaCad.className = 'aro__cadenas'; capaCad.setAttribute('aria-hidden', 'true'); aro.appendChild(capaCad);
+        capaCad._alBajo = function (bajo) { aro.style.setProperty('--cad-bajo', Math.max(0, Math.ceil(bajo)) + 'px'); }; }
+      var ids = [];
+      E.sl.forEach(function (h, i) { if (!esCharm(h) || !esCadena(h)) return; var t = colaEn(E.sl, i), k = LS_cadena.kit(porH[h].i); if (t < 0 || !k || !hueco(i) || !hueco(t)) return;
+        var a = hueco(i).querySelector('.cad__ancla'), c = hueco(t).querySelector('.cad__ancla'); if (!a || !c) return; var inv = geo.pts[i].x > geo.pts[t].x + 0.5, id = h + '@' + i + '-' + t; ids.push(id);
+        LS_cadena.colgar(capaCad, id, { kit: k, izq: inv ? c : a, der: inv ? a : c, s: geo.s, fondo: Math.max(geo.s * 1.6, 56), agotado: !hay(porH[h]), hondo: hondoCad }); });
+      LS_cadena.limpiar(capaCad, ids); if (!ids.length) aro.style.removeProperty('--cad-bajo'); }); }
     function dibujar(anima) {
       var N = n(); geo = geometria(); huecosEl.style.setProperty('--s', geo.s + 'px');
       while (huecosEl.children.length > N) huecosEl.lastChild.remove();
@@ -470,7 +462,8 @@
     /* ---- poner y quitar ---- */
     function siguienteMeta() { var i = E.sl.indexOf(null, Math.max(0, E.meta)); if (i < 0) i = E.sl.indexOf(null); var ant = E.meta; E.meta = i; if (ant >= 0 && hueco(ant)) pintarHueco(ant); if (i >= 0) pintarHueco(i); }
     function encajar(i) { // el clic: llega, se pasa y asienta
-      var ch = hueco(i) && (hueco(i).querySelector('.hueco__cadena') || hueco(i).querySelector('.hueco__charm')); if (!ch || !G) return;
+      if (navigator.vibrate && matchMedia('(pointer:coarse)').matches) { try { navigator.vibrate(10); } catch (e) {} } // v3.6: vibración corta al poner un charm
+      var ch = hueco(i) && (hueco(i).querySelector('.hueco__placa') || hueco(i).querySelector('.hueco__charm')); if (!ch || !G) return;
       if (MOV) { var r0 = ch._r || 0; G.fromTo(ch, { scale: 1.32, rotation: r0 - 9 }, { scale: 1, rotation: r0, duration: A.T.est, ease: 'back.out(2.2)' });
         G.fromTo(hueco(i).firstChild, { scale: 0.9 }, { scale: 1, duration: A.T.est, ease: A.CLIC }); }
       else A.fundir(ch);
@@ -500,7 +493,7 @@
       return true;
     }
     function quitar(i) {
-      i = cabeza(i); var h = E.sl[i]; if (!esCharm(h)) return; var ch = hueco(i).querySelector('.hueco__cadena') || hueco(i).querySelector('.hueco__charm');
+      i = cabeza(i); var h = E.sl[i]; if (!esCharm(h)) return; var ch = hueco(i).querySelector('.hueco__placa') || hueco(i).querySelector('.hueco__charm');
       var fin = function () { if (E.sl[i] !== h) return; soltar(E.sl, i); E.meta = i; for (var k = 0; k < n(); k++) pintarHueco(k); guardar(); pintarTotal(); aviso('Quitaste ' + nom(porH[h]) + '.'); };
       if (G && ch) G.to(ch, MOV ? { scale: 0.5, opacity: 0, duration: A.T.rap, ease: 'power2.in', onComplete: fin } : { opacity: 0, duration: 0.12, ease: 'none', onComplete: fin }); else fin();
     }
@@ -555,9 +548,9 @@
     }
     function marcarValidos(lista) { $$('.hueco.es-valido', huecosEl).forEach(function (x) { x.classList.remove('es-valido'); }); lista.forEach(function (k) { if (hueco(k)) hueco(k).classList.add('es-valido'); }); }
     function fantasma(e) { // lo que se ve en la mano al arrastrar un extremo: su placa, recortada de la foto
-      var p = porH[E.sl[cabeza(e)]], f = infoCadena(p), s = geo.s, Hr = s * 1.5, Wi = Hr * f.ar, w = f.pw * Wi * 1.3, hh = Hr * 0.36, x0 = (e === cabeza(e) ? f.pl : f.pr) * Wi - w / 2;
+      var p = porH[E.sl[cabeza(e)]], k = LS_cadena.kit(p.i), s = geo.s, w = s, hh = s * 0.82, pl = hueco(e).querySelector('.hueco__placa');
       var v = document.createElement('span'); v.className = 'vuela vuela--mano vuela--placa'; v.style.width = w.toFixed(1) + 'px'; v.style.height = hh.toFixed(1) + 'px';
-      v.innerHTML = '<img src="' + IMG(p.i) + '" alt="" style="position:absolute;top:0;left:' + (-x0).toFixed(1) + 'px;width:' + Wi.toFixed(1) + 'px;height:' + Hr.toFixed(1) + 'px">';
+      if (k) { var q = document.createElement('span'); v.appendChild(q); LS_cadena.placa(q, k, pl ? pl._lado : 0, s); }
       document.body.appendChild(v); return { v: v, w: w, h: hh };
     }
     function cercaXY(cx, cy) {
@@ -582,7 +575,7 @@
       var ext = esCadena(E.sl[i]) ? r : -1; // un doble de cadena se agarra por el extremo tocado
       if (e.pointerType === 'touch') { lpXY = [e.clientX, e.clientY]; clearTimeout(lp); lp = setTimeout(function () { lp = null; tragar = true; entrarMover(ext >= 0 ? ext : i); }, 380); return; }
       if (e.button !== 0) return;
-      arr = { i: i, ext: ext, x: e.clientX, y: e.clientY, on: false, v: null, ch: hueco(i).querySelector('.hueco__cadena') || hueco(i).querySelector('.hueco__charm') };
+      arr = { i: i, ext: ext, x: e.clientX, y: e.clientY, on: false, v: null, ch: hueco(i).querySelector('.hueco__placa') || hueco(i).querySelector('.hueco__charm') };
     });
     huecosEl.addEventListener('contextmenu', function (e) { if (lp === null && tragar) e.preventDefault(); });
     addEventListener('pointermove', function (e) {
@@ -739,7 +732,7 @@
       G.from('.aro__centro', { opacity: 0, scale: 0.9, duration: A.T.len, ease: A.SUAVE, scrollTrigger: { trigger: aro, start: 'top 78%', once: true }, delay: 0.3 });
     }
     function resumen() { var t = totales(); return { total: t.total, det: t.modo === 'charms' ? 'tus charms, ' + t.ch.length : t.ch.length ? 'tu pulsera, ' + plural(t.ch.length, 'charm', 'charms') : 'tu pulsera, ' + n() + ' eslabones' }; }
-    window.LS_pulsera = { estado: E, poner: poner, quitar: quitar, mover: mover, moverExtremo: moverExtremo, validosExtremo: validosExtremo, talla: talla, totales: totales, agregar: agregar, modo: modo, resumen: resumen, quitarSuelto: quitarSuelto, gapSuelto: gapSuelto, repartoSu: repartoSu, moverExtremoSu: moverExtremoSu, validosExtremoSu: validosExtremoSu, rechazo: rechazo, aviso: aviso, catalogo: { charms: CHARMS, porH: porH, hay: hay, esDoble: esDoble, esCadena: esCadena, nom: nom, nomPedido: nomPedido, img: IMG, bases: BASE, infoCadena: infoCadena, armarCadena: armarCadena } };
+    window.LS_pulsera = { estado: E, poner: poner, quitar: quitar, mover: mover, moverExtremo: moverExtremo, validosExtremo: validosExtremo, talla: talla, totales: totales, agregar: agregar, modo: modo, resumen: resumen, quitarSuelto: quitarSuelto, gapSuelto: gapSuelto, repartoSu: repartoSu, moverExtremoSu: moverExtremoSu, validosExtremoSu: validosExtremoSu, rechazo: rechazo, aviso: aviso, catalogo: { charms: CHARMS, porH: porH, hay: hay, esDoble: esDoble, esCadena: esCadena, nom: nom, nomPedido: nomPedido, img: IMG, bases: BASE } };
   });
 })();
 

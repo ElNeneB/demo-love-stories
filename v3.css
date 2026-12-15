@@ -39,7 +39,7 @@
 }
 
 /* dobles: una pieza sobre dos eslabones */
-.hueco__charm.es-doble{width:auto!important;max-width:none;height:calc(var(--s,3rem) * 1.5);left:50%!important}
+.hueco__charm.es-doble{max-width:none;height:auto;left:50%!important}
 .hueco.es-cola .hueco__base,.hueco.es-doble .hueco__base{opacity:0}
 .hueco.es-cola .hueco__b{cursor:pointer}
 .hueco.es-doble{z-index:3}
@@ -547,3 +547,15 @@ html .capa .frase--bajo .fr__raya path{fill:none;stroke:var(--fucsia);stroke-wid
 .ya__s.es-valido.es-cerca,.ya__s.es-mueve{outline:3px solid var(--fucsia);outline-offset:2px;border-radius:.45rem}
 .ya__s:focus-visible{outline:3px solid var(--vino);outline-offset:3px;border-radius:.45rem}
 .ya__mano{display:block;border:2.5px dashed var(--fucsia);border-radius:.5rem;background:rgba(252,251,248,.5)}
+
+/* v3.6 · cadenas que cuelgan de verdad (js/cadena-cuelga.js) */
+.aro__cadenas,.ya__cadenas{position:absolute;inset:0;z-index:4;pointer-events:none;filter:drop-shadow(0 .16rem .14rem rgba(61,10,36,.28))}
+.hueco__placa{filter:drop-shadow(0 .2rem .18rem rgba(61,10,36,.2))}
+.hueco.es-agotado .hueco__placa,.ya__dob.es-agotado .ya__placa{filter:grayscale(1);opacity:.55}
+.hueco.es-cadena{z-index:3}
+#aro[style*="--cad-bajo"]~.crea__pedir{margin-top:var(--cad-bajo)} /* aire para la cadena que cuelga por debajo; no toca el margen del botón "Mover un charm" */
+.ya__dob--placas{width:0;height:0}
+.ya__placa{position:absolute;width:0;height:0;display:block}
+.vuela--placa{overflow:visible}
+/* piezas de celular (movil.css las muestra por debajo de 900 px) */
+.hc-abre,.hc-cab,.hc-pastilla,.flota__menu,.hoja__cerrar{display:none}

@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="v2.css">
 <link rel="stylesheet" href="v3.css">
+<link rel="stylesheet" href="movil.css" media="(max-width:899px)">
 <script>
 /* Precarga: solo en la primera visita y nunca con movimiento reducido. Sin JS no existe. */
 (function(){var d=document.documentElement;d.classList.add('js');
@@ -29,7 +30,6 @@ else{d.classList.add('quieto');}}catch(e){}})();
 </script>
 </head>
 <body>
-<div style="position:fixed;left:12px;bottom:12px;z-index:9999;background:#3d0a24;color:#fcfbf8;font:600 12px/1.2 system-ui,sans-serif;padding:7px 11px;border-radius:999px;letter-spacing:.02em;pointer-events:none;opacity:.92">Demo · avance de rediseño</div>
 <a class="salto" href="#crea">Saltar a "Crea tu pulsera"</a>
 
 <!-- PRECARGA (solo primera visita) -->
@@ -542,6 +542,8 @@ else{d.classList.add('quieto');}}catch(e){}})();
 <script src="js/comparar.js"></script>
 <script src="config/paquetes.js" defer></script>
 <script src="js/buscador.js" defer></script>
+<script src="js/cadenas-kit.js" defer></script>
+<script src="js/cadena-cuelga.js" defer></script>
 <script src="main.js" defer></script>
 <script src="js/paquetes.js" defer></script>
 <script src="js/paquetes-escena.js" defer></script>
@@ -550,5 +552,6 @@ else{d.classList.add('quieto');}}catch(e){}})();
 <script src="js/pista.js" defer></script>
 <script src="js/v33.js" defer></script>
 <script src="v2.js" defer></script>
+<script src="js/movil.js" defer></script>
 </body>
 </html>

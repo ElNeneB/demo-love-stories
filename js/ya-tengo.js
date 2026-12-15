@@ -137,18 +137,21 @@
       G.fromTo(o.f, { scale: 1.45, rotation: -14 }, { scale: 1, rotation: 0, duration: 0.45, ease: 'back.out(2.4)' }); chispa(o);
     }
     /* v3.5 · los dobles: una pieza que va de un extremo al otro. Las cadenas se estiran (js de main: armarCadena) si hay 1 eslabón en medio */
+    var capaC = null; function capa() { if (!capaC || !capaC.isConnected) { capaC = el('div', 'ya__cadenas', esc); capaC.setAttribute('aria-hidden', 'true'); } return capaC; }
     function dobles(rp, nuevo) {
-      $$('.ya__dob', esc).forEach(function (d) { d.remove(); });
+      $$('.ya__dob', esc).forEach(function (d) { d.remove(); }); var ids = [];
       rp.un.forEach(function (u) { if (u.w !== 2 || u.i < 0) return; var a = L.slots[u.i], b = L.slots[u.t]; if (!a || !b) return;
         var p = C.porH[u.h], cad = C.esCadena(u.h), dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
         var paso = Math.hypot(L.slots[1].x - L.slots[0].x, L.slots[1].y - L.slots[0].y) || a.s, d = el('span', 'ya__dob' + (cad ? ' ya__dob--cadena' : '') + (C.hay(p) ? '' : ' es-agotado'), esc); d.setAttribute('aria-hidden', 'true');
         if (nuevo && nuevo === u) { d.classList.add('es-llegando'); d.style.opacity = '0'; }
-        if (cad) { var f = C.infoCadena(p), Wi = paso / (f.pr - f.pl), Hr = Wi / f.ar, extra = Math.max(0, dist - (f.pr - f.pl) * Wi), oy = 0.07 * Hr;
-          var t = C.armarCadena(d, C.img(p.i), f, Wi, Hr, u.g ? Math.max(extra, paso * 0.4) : 0);
-          G.set(d, { left: a.x - f.pl * Wi, top: a.y - oy, rotation: ang, transformOrigin: (f.pl * Wi).toFixed(1) + 'px ' + oy.toFixed(1) + 'px' });
-        } else { var w = dist * 2, im = el('img', '', d); im.src = C.img(p.i); im.alt = ''; im.draggable = false; d.style.width = w + 'px'; d.style.height = a.s * 1.05 + 'px';
-          G.set(d, { left: (a.x + b.x) / 2 - w / 2, top: (a.y + b.y) / 2 - a.s * 0.525, rotation: ang > 90 ? ang - 180 : ang < -90 ? ang + 180 : ang, transformOrigin: '50% 50%' }); }
+        var kc = cad && window.LS_cadena ? LS_cadena.kit(p.i) : null;
+        if (kc) { // v3.6: una placa en cada lugar (gira con él) y la cadena cuelga hacia abajo entre las dos argollas
+          d.classList.add('ya__dob--placas'); var inv = a.x > b.x + 0.5, an = [a, b].map(function (o, k) { var w = el('span', 'ya__placa', d); w.style.left = o.x + 'px'; w.style.top = o.y + 'px'; w.style.transform = 'rotate(' + (o.r || 0) + 'deg)'; return LS_cadena.placa(el('span', '', w), kc, (k === 0) === inv ? 1 : 0, o.s); });
+          ids.push(u.h + '@' + u.i + '-' + u.t); LS_cadena.colgar(capa(), u.h + '@' + u.i + '-' + u.t, { kit: kc, izq: inv ? an[1] : an[0], der: inv ? an[0] : an[1], s: a.s, fondo: Math.max(a.s * 1.2, 30), agotado: !C.hay(p), empuje: nuevo === u });
+        } else { var w = dist + a.s, hh = a.s * 0.9, im = el('img', '', d); im.src = C.img(p.i); im.alt = ''; im.draggable = false; d.style.width = w + 'px'; d.style.height = hh + 'px'; // v3.6: justo 2 lugares de ancho y 1 de alto
+          G.set(d, { left: (a.x + b.x) / 2 - w / 2, top: (a.y + b.y) / 2 - hh / 2, rotation: ang > 90 ? ang - 180 : ang < -90 ? ang + 180 : ang, transformOrigin: '50% 50%' }); }
       });
+      if (window.LS_cadena && (ids.length || capaC)) LS_cadena.limpiar(capa(), ids);
     }
     function validos(lista) { L.slots.forEach(function (o, k) { o.el.classList.toggle('es-valido', lista.indexOf(k) >= 0); }); }
     function salir() { mueve = null; validos([]); L && L.slots.forEach(function (o) { o.el.classList.remove('es-mueve'); }); }
