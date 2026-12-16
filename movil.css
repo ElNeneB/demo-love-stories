@@ -93,6 +93,9 @@
   .flota.es-paquete .btn{flex:0 0 auto;padding-inline:1rem}
   body.hp-on .paq__pulseras{position:sticky;top:calc(var(--nav-h) + .1rem);z-index:6}
   body.hp-on .paqp__datos{visibility:hidden}
+  body.hp-on .paq__herr{visibility:hidden}
+  .paq__herr{justify-content:flex-start;padding-right:7.5rem;min-height:2.75rem}
+  .paq__notam{text-align:left}
   .paqp__t{position:absolute;z-index:1;left:.8rem;top:.45rem}
   .paqp{position:relative}
   @media (max-height:640px){.paqo{height:clamp(7.4rem,21svh,9.2rem)}}

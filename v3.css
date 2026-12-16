@@ -570,9 +570,9 @@ html .capa .frase--bajo .fr__raya path{fill:none;stroke:var(--fucsia);stroke-wid
 .paqo__base{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none;filter:drop-shadow(0 .2rem .18rem rgba(61,10,36,.2));opacity:.95}
 .paqo__e.es-lleno .paqo__base{opacity:0}
 .paqo .paqs{position:absolute;inset:0;width:100%;aspect-ratio:auto;border-radius:.4rem;touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.paqo .paqs:not(.es-lleno){outline:1.5px dashed rgba(200,19,111,.55);outline-offset:1px;cursor:default}
+.paqo .paqs:not(.es-lleno){cursor:pointer}
 .paqo .paqs.es-meta{outline:2.5px solid var(--fucsia);outline-offset:2px}
-.paqo .paqs.es-lleno{touch-action:none;cursor:grab}
+.paqo .paqs.es-lleno{cursor:grab}
 .paqo .paqs.es-cerca{outline:3px solid var(--vino);outline-offset:3px}
 .paqo .paqs.es-arrastra .paqs__charm{opacity:.25}
 .paqo .paqs__charm{position:absolute;inset:auto;left:0;top:0;width:100%;height:auto;pointer-events:none;filter:drop-shadow(0 .2rem .18rem rgba(61,10,36,.2))}
@@ -595,3 +595,13 @@ html .capa .frase--bajo .fr__raya path{fill:none;stroke:var(--fucsia);stroke-wid
 .paq__vuela{position:fixed;left:0;top:0;z-index:300;pointer-events:none;filter:drop-shadow(0 .5rem .5rem rgba(61,10,36,.35))}
 .paq__vuela img{display:block;width:100%;height:auto}
 @media (max-width:599px){.paqp__datos{grid-template-columns:1fr}}
+/* v3.9 · paquetes: armado libre (misma mecánica que «Crea tu pulsera») */
+.paqo .paqs.es-mueve{outline:3px dashed var(--fucsia);outline-offset:3px}
+.paq__pulseras.es-eligiendo .paqs.es-lleno{outline:2.5px dashed var(--fucsia);outline-offset:2px}
+.paq__herr{display:flex;flex-wrap:wrap;gap:.4rem .5rem;align-items:center;justify-content:center;margin:.1rem 0 .5rem}
+.paq__herr button{min-height:2.75rem;padding:0 .8rem;font-size:.8rem;background:var(--papel);white-space:nowrap}
+.paq__herr button[aria-pressed="true"]{background:var(--vino);color:var(--papel)}
+.paq__herr [hidden]{display:none}
+.paq__notam{flex-basis:100%;margin:0;text-align:center;font-size:1.15rem;color:var(--vino)}
+.paq__notam:not([hidden]){display:block}
+@media (hover:hover) and (pointer:fine){.paq__herr{display:none}}

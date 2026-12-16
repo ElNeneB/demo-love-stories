@@ -1,7 +1,8 @@
 /* ================= PAQUETES · armador (Unitario y Match) =================
    Regla de la tienda (config/paquetes.js): cada pulsera tiene 18 eslabones = 13 lisos de base + 5 charms a elección
    de todo el catálogo en stock. El colgante es opcional y como máximo 1 por pulsera. No entran agotados ni dobles.
-   Los 5 charms van juntos al frente de la pulsera (abajo del óvalo); el colgante, al medio.
+   v3.9: se arma como en «Crea tu pulsera»: hay un eslabón marcado, cualquiera de los 18 puede llevar charm, y los charms
+   se mueven, se intercambian y (en el Match) pasan de una pulsera a la otra. Por defecto se empieza por el frente.
    El pedido sale solo por WhatsApp (los paquetes no existen como producto en la tienda en línea). */
 (function () {
   'use strict';
@@ -17,13 +18,19 @@
     var NC = entero(CF.charms, FAB.charms, 3, 7), NE = entero(CF.eslabones, FAB.eslabones, NC + 6, 26), LISOS = NE - NC;
     var MAXC = entero(CF.maxColgantes, FAB.maxColgantes, 0, NC), CM = entero(CF.munecaHasta, FAB.munecaHasta, 12, 24);
     var BASES = Array.isArray(CF.bases) && CF.bases.filter(function (b) { return typeof b === 'string' && b.trim(); }).length ? CF.bases.filter(function (b) { return typeof b === 'string' && b.trim(); }) : FAB.bases;
-    var MED = (NC - 1) / 2 | 0, PRI = []; (function () { for (var i = 0; i < NC; i++) if (i !== MED) PRI.push(i); PRI.push(MED); })(); // los de diseño llenan los lados; el centro queda para el colgante (o el último)
+    var MED = (NC - 1) / 2 | 0, FRENTE = Math.round(NE / 2), INI = FRENTE + MED; // FRENTE: el eslabón de abajo al centro. INI: donde se marca el primero (los siguientes siguen hacia la derecha)
     var esColg = function (p) { return !!p && p.k === 'colgante'; };
     var entra = function (p) { return !!p && !C.esDoble(p); };       // los dobles y cadenas ocupan 2 espacios: no entran
     var rango = function (p) { return !entra(p) ? 1 : C.hay(p) ? 0 : 2; };
     var TODOS = (function () { var t = C.charms.slice(); if (Array.isArray(CF.soloEstos) && CF.soloEstos.length) { var ok = t.filter(function (p) { return CF.soloEstos.indexOf(p.h) >= 0; }); if (ok.length) t = ok; } return t; })();
     var orden = function (a, b) { return rango(a) - rango(b); };
     TODOS = TODOS.map(function (p, i) { return [p, i]; }).sort(function (a, b) { return orden(a[0], b[0]) || a[1] - b[1]; }).map(function (x) { return x[0]; });
+    /* v3.9 · orden de «Todos»: por posición. En los primeros 24, como máximo 4 colgantes (nunca el primero ni dos seguidos; solo 1 en los primeros 15);
+       después, 2 con diseño por cada colgante. Al final, los dobles y los agotados. Es fijo: no cambia al elegir. */
+    var INTER = (function () { var ok = TODOS.filter(function (p) { return rango(p) === 0; }), D = ok.filter(function (p) { return !esColg(p); }), K = ok.filter(esColg), resto = TODOS.filter(function (p) { return rango(p) !== 0; }), o = [], EN = { 8: 1, 16: 1, 19: 1, 22: 1 }, t = 0;
+      for (var i = 0; i < 24 && (D.length || K.length); i++) o.push(EN[i] && K.length && D.length ? K.shift() : D.length ? D.shift() : K.shift());
+      while (D.length && K.length) { o.push(t % 3 === 2 ? K.shift() : D.shift()); t++; }
+      return o.concat(D, K, resto); })();
     var BUS = window.LS_BUSCA ? window.LS_BUSCA.crear(TODOS) : null;
     var par = window.LS_BUSCA ? window.LS_BUSCA.par : function (x) { return { es: x, orig: '' }; };
     var S = function (v) { return soles(v).replace(' ', ' '); };
@@ -32,12 +39,14 @@
     $$('[data-paq-precio]', sec).forEach(function (e) { var q = PAQ[e.dataset.paqPrecio]; if (q) e.innerHTML = soles(q.precio).replace(' ', '&nbsp;'); });
 
     /* estado */
-    function vacia() { var sl = []; for (var i = 0; i < NC; i++) sl.push(null); return { sl: sl, base: BASES[0] }; }
+    function vacia() { var sl = []; for (var i = 0; i < NE; i++) sl.push(null); return { sl: sl, base: BASES[0], meta: INI }; }
     var E = { id: '', pu: [vacia(), vacia()], k: 0, f: 'todos', busca: '', pag: 1, min: false };
     try { var g = JSON.parse(localStorage.getItem('ls_paquete') || 'null');
       if (g && PAQ[g.id]) { E.id = g.id; E.min = !!g.min; (g.pu || []).slice(0, 2).forEach(function (x, k) { if (!x) return; var u = E.pu[k], col = 0;
         u.base = BASES.indexOf(x.base) >= 0 ? x.base : /oro|dorad/i.test(x.base || '') && BASES[1] ? BASES[1] : BASES[0];
-        (x.sl || []).slice(0, NC).forEach(function (h, i) { var p = C.porH[h]; if (!p || !C.hay(p) || !entra(p) || TODOS.indexOf(p) < 0) return; if (esColg(p)) { if (col >= MAXC) return; col++; } u.sl[i] = h; }); }); }
+        var viejo = (x.sl || []).length === NC, van = 0; // lo guardado con la versión anterior (5 lugares al frente) se pasa a sus eslabones
+        (x.sl || []).slice(0, NE).forEach(function (h, i) { var p = C.porH[h]; if (!p || !C.hay(p) || !entra(p) || TODOS.indexOf(p) < 0 || van >= NC) return; if (esColg(p)) { if (col >= MAXC) return; col++; } van++; u.sl[viejo ? INI - i : i] = h; });
+        if (x.meta >= 0 && x.meta < NE) u.meta = Math.round(x.meta); }); }
     } catch (e) {}
     function guardar() { try { localStorage.setItem('ls_paquete', JSON.stringify({ id: E.id, pu: E.pu, min: E.min })); } catch (e) {} }
     function n() { return E.id ? PAQ[E.id].pulseras : 0; }
@@ -48,12 +57,11 @@
       var a = NC - cuenta(0).n, b = NC - cuenta(1).n;
       return a && b ? pl(a, 'charm', 'charms') + ' en la pulsera 1 y ' + b + ' en la 2' : pl(a || b, 'charm', 'charms') + ' en la pulsera ' + (a ? 1 : 2); }
     function verboFalta(t) { return (/^1 /.test(t) ? 'Falta ' : 'Faltan ') + t; }
-    function proximo(k) { var sl = E.pu[k].sl; for (var j = 0; j < NC; j++) if (!sl[PRI[j]]) return PRI[j]; return -1; }
+    function md(i) { return ((i % NE) + NE) % NE; }
+    function sigVacio(u, desde) { for (var t = 0; t < NE; t++) { var i = md(desde - t); if (u.sl[i] === null) return i; } return -1; } // en el frente, restar es avanzar hacia la derecha
+    function proximo(k) { var u = E.pu[k]; if (cuenta(k).n >= NC) return -1; if (!(u.meta >= 0 && u.meta < NE && u.sl[u.meta] === null)) u.meta = sigVacio(u, u.meta >= 0 && u.meta < NE ? u.meta : INI); return u.meta; } // el eslabón marcado
+    function enOrden(u) { var o = [], d = Math.floor(NE * 3 / 4); for (var t = 0; t < NE; t++) { var h = u.sl[md(d - t)]; if (h) o.push(h); } return o; } // como se lee la pulsera: desde la izquierda, pasando por el frente
     function avanzar() { for (var t = 0; t < n(); t++) { var k = (E.k + t) % n(); if (proximo(k) >= 0) { E.k = k; return true; } } return false; } // la pulsera en la que estás; si ya está lista, la otra
-    function lugarPara(k, p) { // dónde cae: el colgante al medio (si ahí hay uno de diseño, ese pasa a un lado); los de diseño, a los lados y el centro al final
-      var sl = E.pu[k].sl; if (!esColg(p) || !sl[MED]) return esColg(p) ? MED : proximo(k);
-      if (esColg(C.porH[sl[MED]])) return proximo(k);
-      var libre = proximo(k); if (libre < 0) return -1; sl[libre] = sl[MED]; sl[MED] = null; return MED; }
     var avisoT; function aviso(t) { clearTimeout(avisoT); avisoT = setTimeout(function () { $('#paq-aviso').textContent = t; }, 500); }
 
     /* pedido */
@@ -62,14 +70,13 @@
       var q = PAQ[E.id], L = ['Hola! Quiero el ' + q.nombre.replace(/^Paquete\s+/i, 'paquete ') + ' (' + S(q.precio) + '):'];
       for (var k = 0; k < n(); k++) { var u = E.pu[k]; if (n() > 1) L.push('Pulsera ' + (k + 1));
         L.push('Base: ' + baseTxt(u) + ' (' + LISOS + ' eslabones)');
-        L.push('Charms: ' + u.sl.map(function (h) { var p = h && C.porH[h]; return p ? C.nomPedido(p) + (esColg(p) ? ' (colgante)' : '') : '(por elegir)'; }).join(', ')); }
+        var o = enOrden(u).map(function (h) { var p = C.porH[h]; return C.nomPedido(p) + (esColg(p) ? ' (colgante)' : ''); }); while (o.length < NC) o.push('(por elegir)');
+        L.push('Charms: ' + o.join(', ')); }
       L.push('Muñeca: hasta ' + CM + ' cm'); if (n() > 1) L.push('Total: ' + S(q.precio));
       return L.join('\n');
     }
 
-    /* la pulsera: NE eslabones repartidos a distancia igual sobre un óvalo; los NC charms, juntos al frente (abajo) */
-    var SLOT0 = Math.round(NE / 2) + MED;                       // eslabón del lugar 0 (el de la izquierda del grupo)
-    function eslabonDe(i) { return SLOT0 - i; }
+    /* la pulsera: NE eslabones repartidos a distancia igual sobre un óvalo (el 0 arriba, siguen como el reloj) */
     function geometria(W, H) {
       var s = 40, pts = [];
       for (var it = 0; it < 3; it++) {
@@ -97,7 +104,8 @@
         $$('.paqo__base', caja).forEach(function (im) { if (im.getAttribute('src') !== src) im.setAttribute('src', src); });
         $$('.paqs', caja).forEach(function (b) { var i = +b.dataset.i, h = u.sl[i], p = h && C.porH[h], act = i === sig, viejo = b.querySelector('.paqs__charm');
           b.classList.toggle('es-lleno', !!p); b.classList.toggle('es-meta', act); b.parentNode.classList.toggle('es-lleno', !!p); b.parentNode.classList.toggle('es-colg', esColg(p));
-          b.setAttribute('aria-label', (n() > 1 ? 'Pulsera ' + (k + 1) + ', lugar ' : 'Lugar ') + (i + 1) + ' de ' + NC + ': ' + (p ? C.nom(p) + (esColg(p) ? ' (colgante)' : '') + '. Enter lo quita; las flechas o arrastrarlo lo cambian de lugar' : 'vacío' + (act ? ', aquí va el próximo' : '')));
+          b.setAttribute('aria-label', (n() > 1 ? 'Pulsera ' + (k + 1) + ', eslabón ' : 'Eslabón ') + (i + 1) + ' de ' + NE + ': ' + (p ? C.nom(p) + (esColg(p) ? ' (colgante)' : '') + '. Enter lo quita; las flechas o arrastrarlo lo cambian de eslabón' : 'liso' + (act ? ', aquí va el próximo charm' : '. Enter lo marca para el próximo charm')));
+          b.classList.toggle('es-mueve', !!M && M.k === k && M.i === i);
           if (!p) { if (viejo) b.removeChild(viejo); return; }
           if (!viejo) { viejo = new Image(); viejo.alt = ''; viejo.draggable = false; viejo.width = 120; viejo.height = 120; b.appendChild(viejo); }
           if (viejo.getAttribute('src') !== C.img(p.i)) viejo.src = C.img(p.i);
@@ -109,10 +117,13 @@
         caja._lista = c.n === NC; caja._pintada = true;
       }
     }
-    function pintarMini() { var m = $('#paq-mini'); if (!m || !E.id) return; var u = E.pu[E.k], c = cuenta(E.k), sig = proximo(E.k);
-      m.innerHTML = '<p>' + (n() > 1 ? 'Pulsera ' + (E.k + 1) : 'Tu pulsera') + '<br>' + (c.n === NC ? '¡lista!' : c.n + ' de ' + NC) + '</p><ol style="grid-template-columns:repeat(' + NC + ',2.5rem)">' + u.sl.map(function (h, i) { var p = h && C.porH[h];
-        return '<li class="' + (p ? 'es-lleno' : '') + (i === sig ? ' es-meta' : '') + '">' + (p ? '<img src="' + C.img(p.i) + '" alt="">' : '') + '</li>'; }).join('') + '</ol>'; }
-    function listaActual() { var q = E.busca.trim(), r = q && BUS ? BUS.buscar(q) : null, items = r ? r.items.slice().sort(orden) : TODOS;
+    function pintarMini() { var m = $('#paq-mini'); if (!m || !E.id) return; var u = E.pu[E.k], c = cuenta(E.k), o = enOrden(u); while (o.length < NC) o.push(null);
+      m.innerHTML = '<p>' + (n() > 1 ? 'Pulsera ' + (E.k + 1) : 'Tu pulsera') + '<br>' + (c.n === NC ? '¡lista!' : c.n + ' de ' + NC) + '</p><ol style="grid-template-columns:repeat(' + NC + ',2.5rem)">' + o.map(function (h, i) { var p = h && C.porH[h];
+        return '<li class="' + (p ? 'es-lleno' : '') + (!p && i === c.n ? ' es-meta' : '') + '">' + (p ? '<img src="' + C.img(p.i) + '" alt="">' : '') + '</li>'; }).join('') + '</ol>'; }
+    function pintarHerr() { var mb = $('#paq-mover'), pb = $('#paq-pasar'), nt = $('#paq-notam'); if (!mb) return; var hay = 0; for (var k = 0; k < n(); k++) hay += cuenta(k).n;
+      mb.hidden = !hay; mb.setAttribute('aria-pressed', String(elige || !!M)); pb.hidden = !(M && n() > 1); if (M && n() > 1) pb.textContent = 'Pasar a la pulsera ' + (2 - M.k);
+      nt.textContent = M ? 'ahora toca dónde va' : elige ? 'toca el charm que quieres mover' : ''; nt.hidden = !(M || elige); pul.classList.toggle('es-moviendo', !!M); pul.classList.toggle('es-eligiendo', elige && !M); }
+    function listaActual() { var q = E.busca.trim(), r = q && BUS ? BUS.buscar(q) : null, items = r ? r.items.slice().sort(orden) : E.f === 'todos' ? INTER : TODOS;
       if (E.f !== 'todos') items = items.filter(function (p) { return esColg(p) === (E.f === 'colgantes'); });
       return { items: items, r: r }; }
     function pintarLista() {
@@ -141,21 +152,22 @@
     }
     function pintarTabs() { $$('.paq__tabs .pestana', arma).forEach(function (t) { var k = +t.dataset.tab, c = cuenta(k), on = k === E.k; t.setAttribute('aria-selected', String(on)); t.classList.toggle('es-activa', on); t.tabIndex = on ? 0 : -1;
       t.innerHTML = 'Pulsera ' + (k + 1) + ' <small>' + (c.n === NC ? '¡lista!' : c.n + ' de ' + NC) + '</small>'; }); }
-    function pintar() { pintarPulseras(); pintarTabs(); pintarMini(); pintarLista(); pintarFin(); guardar(); try { document.dispatchEvent(new CustomEvent('ls-paquete')); } catch (e) {} }
+    function pintar() { pintarPulseras(); pintarTabs(); pintarMini(); pintarHerr(); pintarLista(); pintarFin(); guardar(); try { document.dispatchEvent(new CustomEvent('ls-paquete')); } catch (e) {} }
     function irA(k) { if (k === E.k || k < 0 || k >= n()) return; E.k = k; pintar(); var c = $('.paqp[data-k="' + k + '"]', arma); if (c && G && MOV && matchMedia('(max-width:899px)').matches) G.fromTo(c, { x: k ? 40 : -40, opacity: 0.4 }, { x: 0, opacity: 1, duration: 0.32, ease: 'back.out(1.6)', clearProps: 'transform,opacity' }); aviso('Pulsera ' + (k + 1) + '.'); }
 
     /* armar la vista de un paquete */
     function montar(seguir) {
       var q = PAQ[E.id], h = '';
       for (var k = 0; k < q.pulseras; k++) { var u = E.pu[k], esl = '';
-        for (var e = 0; e < NE; e++) { var i = SLOT0 - e, slot = i >= 0 && i < NC;
-          esl += '<li class="paqo__e' + (slot ? ' paqo__e--slot' : '') + '"><img class="paqo__base" src="' + baseImg(u) + '" alt="" width="120" height="100" draggable="false">' + (slot ? '<button type="button" class="paqs" data-k="' + k + '" data-i="' + i + '"></button>' : '') + '</li>'; }
+        for (var e = 0; e < NE; e++) esl += '<li class="paqo__e"><img class="paqo__base" src="' + baseImg(u) + '" alt="" width="120" height="100" draggable="false"><button type="button" class="paqs" data-k="' + k + '" data-i="' + e + '"></button></li>';
         h += '<div class="paqp" data-k="' + k + '" role="group" aria-label="' + (q.pulseras > 1 ? 'Pulsera ' + (k + 1) : 'Tu pulsera') + '">' +
           '<p class="paqp__t mano">' + (q.pulseras > 1 ? 'pulsera ' + (k + 1) : 'tu pulsera') + '</p>' +
           '<div class="paqo"><ol class="paqo__l">' + esl + '</ol><p class="paqo__c" role="status"></p></div>' +
           '<div class="paqp__datos"><label>Color de la base<select data-k="' + k + '" data-c="base">' + BASES.map(function (b) { return '<option' + (b === u.base ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select></label>' +
           '<p class="paqp__talla"><b>Para muñecas de hasta ' + CM + ' cm · ' + NE + ' eslabones</b><a class="enlace" href="#crea">¿Tu muñeca mide más de ' + CM + ' cm? Arma tu pulsera a medida</a></p></div></div>'; }
       if (q.pulseras > 1) h = '<div class="pestanas paq__tabs" role="tablist" aria-label="Pulseras del Match">' + [0, 1].map(function (k) { return '<button type="button" class="pestana" role="tab" data-tab="' + k + '"></button>'; }).join('') + '</div>' + h;
+      h += '<div class="paq__herr"><button class="esl esl--chip" type="button" id="paq-mover" aria-pressed="false" hidden>Mover un charm</button><button class="esl esl--chip" type="button" id="paq-pasar" hidden>Pasar a la otra pulsera</button><p class="paq__notam mano" id="paq-notam" role="status" hidden></p></div>';
+      M = null; elige = false;
       $('#paq-pulseras').innerHTML = h; $('#paq-pulseras').classList.toggle('es-dos', q.pulseras > 1);
       $('#paq-nombre').textContent = q.nombre;
       if (!seguir) { E.k = 0; E.busca = ''; $('#paq-busca').value = ''; E.pag = 1; E.f = 'todos'; }
@@ -175,6 +187,7 @@
     $$('.paqt__b', menu).forEach(function (b) { b.dataset.txt = b.textContent; b.addEventListener('click', function () { var id = b.closest('.paqt').dataset.paq; if (E.id === id && !arma.hidden) { arma.scrollIntoView({ behavior: A.REDUCE ? 'auto' : 'smooth', block: 'start' }); return; } abrir(id); }); });
 
     /* interacción */
+    var M = null, elige = false;
     function charmEn(k, i) { return $('.paqs[data-k="' + k + '"][data-i="' + i + '"] .paqs__charm', arma); }
     function rebote(k, i) { var b = charmEn(k, i); if (!b || !G) return; if (!MOV) { A.fundir(b); return; }
       if (b._col) { G.fromTo(b, { scale: 1.3, rotation: b._r - 22 }, { scale: 1, rotation: b._r, duration: 1.3, ease: 'elastic.out(1,0.3)' }); return; } // el colgante entra y se queda meciéndose
@@ -182,63 +195,101 @@
     function mecer(b, fuerza) { if (!b || !b._col || !G || !MOV) return; G.fromTo(b, { rotation: b._r + fuerza }, { rotation: b._r, duration: 1.4, ease: 'elastic.out(1,0.25)', overwrite: true }); }
     function vibra(ms) { if (navigator.vibrate && matchMedia('(pointer:coarse)').matches) try { navigator.vibrate(ms); } catch (er) {} }
     function noEntra(b, txt) { toast(txt); aviso(txt); vibra(12); if (G && MOV && b) G.fromTo(b, { x: -6 }, { x: 0, duration: 0.45, ease: 'elastic.out(1,0.3)', clearProps: 'transform' }); }
+    function rechazo(k, txt) { toast(txt); aviso(txt); vibra(12); var c = $('.paqp[data-k="' + k + '"] .paqo', arma); if (G && MOV && c) G.fromTo(c, { x: -7 }, { x: 0, duration: 0.45, ease: 'elastic.out(1,0.3)', overwrite: true, clearProps: 'transform' }); }
     $('#paq-grid').addEventListener('click', function (e) {
       var b = e.target.closest('.charm'); if (!b) return; var p = C.porH[b.dataset.h]; if (!p) return;
       if (!entra(p)) { noEntra(b, C.nom(p) + ' ocupa 2 espacios: no entra en el paquete.'); return; }
       if (!C.hay(p)) { noEntra(b, C.nom(p) + ' se agotó por ahora.'); return; }
-      if (proximo(E.k) < 0 && !avanzar()) { noEntra(b, 'Tu paquete ya está completo. Toca un charm de la pulsera para cambiarlo.'); return; }
-      var k = E.k, col = esColg(p);
+      if (proximo(E.k) < 0 && !avanzar()) { noEntra(b, 'Tu paquete ya está completo. Toca un charm de la pulsera para quitarlo o cambiarlo.'); return; }
+      var k = E.k, col = esColg(p), u = E.pu[k];
       if (col && cuenta(k).col >= MAXC) { noEntra(b, MAXC === 1 ? 'Solo 1 colgante por pulsera' : MAXC ? 'Solo ' + MAXC + ' colgantes por pulsera' : 'Este paquete no lleva colgantes');
-        E.pu[k].sl.forEach(function (h, i) { if (h && esColg(C.porH[h])) { var c = charmEn(k, i); if (c && G && MOV) G.fromTo(c, { scale: 1.3 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' }); mecer(c, 20); } }); return; }
-      var antes = E.pu[k].sl.slice(), i = lugarPara(k, p); if (i < 0) return;
-      E.pu[k].sl[i] = p.h; var lista = cuenta(k).n === NC, hay = avanzar();
-      pintar(); rebote(k, i); E.pu[k].sl.forEach(function (h, j) { if (j !== i && h && h !== antes[j]) rebote(k, j); });
+        u.sl.forEach(function (h, i) { if (h && esColg(C.porH[h])) { var c = charmEn(k, i); if (c && G && MOV) G.fromTo(c, { scale: 1.3 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' }); mecer(c, 20); } }); return; }
+      salirMover(); var i = proximo(k); if (i < 0) return;
+      u.sl[i] = p.h; u.meta = sigVacio(u, i);                    // el lugar queda tomado ya (dos toques seguidos no chocan)
+      var lista = cuenta(k).n === NC, hay = avanzar(), im = b.querySelector('img'), dest = $('.paqs[data-k="' + k + '"][data-i="' + i + '"]', arma);
+      var fin = function () { pintar(); rebote(k, i); };
+      if (G && MOV && im && dest && dest.offsetParent) { // vuela desde la bandeja hasta su eslabón, como en «Crea tu pulsera»
+        var a = im.getBoundingClientRect(), d = dest.getBoundingClientRect(), v = im.cloneNode(); v.className = 'vuela'; v.removeAttribute('loading'); v.style.width = a.width + 'px'; v.style.height = 'auto'; document.body.appendChild(v);
+        G.fromTo(v, { x: a.left, y: a.top, scale: 1 }, { x: d.left + d.width / 2 - a.width / 2, y: d.top + d.height / 2 - a.height / 2, scale: d.width / a.width, rotation: dest.parentNode._r || 0, duration: 0.24, ease: 'power2.in', onComplete: function () { if (v.parentNode) v.parentNode.removeChild(v); fin(); } });
+      } else fin();
       vibra(10);
-      aviso(C.nom(p) + (col ? ' (colgante)' : '') + ' en el lugar ' + (i + 1) + (n() > 1 ? ' de la pulsera ' + (k + 1) : '') + '. ' + (faltan() ? verboFalta(falta()) + '.' : 'Paquete completo.'));
+      aviso(C.nom(p) + (col ? ' (colgante)' : '') + ' en el eslabón ' + (i + 1) + (n() > 1 ? ' de la pulsera ' + (k + 1) : '') + '. ' + (faltan() ? verboFalta(falta()) + '.' : 'Paquete completo.'));
       if (!hay) toast('¡Lista! Ya puedes pedir tu paquete por WhatsApp.'); else if (lista && n() > 1) toast('¡Pulsera ' + (k + 1) + ' lista! Ahora la pulsera ' + (E.k + 1) + '.');
     });
-    function quitar(k, i) { var h = E.pu[k].sl[i]; if (!h) return; var p = C.porH[h]; E.pu[k].sl[i] = null; E.k = k; aviso('Quitaste ' + C.nom(p) + '.'); pintar();
-      var s = $('.paqs[data-k="' + k + '"][data-i="' + i + '"]', arma); if (s && G && MOV) G.fromTo(s, { scale: 0.86 }, { scale: 1, duration: A.T.est, ease: A.CLIC, clearProps: 'transform' }); }
-    function cambiar(k, i, t) { var sl = E.pu[k].sl; if (i === t || t < 0 || t >= NC) return false; var x = sl[i]; sl[i] = sl[t]; sl[t] = x; E.k = k; pintar(); rebote(k, t); if (sl[i]) rebote(k, i);
-      aviso(C.nom(C.porH[sl[t]]) + ' pasó al lugar ' + (t + 1) + '.'); return true; }
+    function quitar(k, i) { var u = E.pu[k], h = u.sl[i]; if (!h) return; var p = C.porH[h], ch = charmEn(k, i);
+      var fin = function () { if (u.sl[i] !== h) return; u.sl[i] = null; u.meta = i; E.k = k; aviso('Quitaste ' + C.nom(p) + '. El eslabón ' + (i + 1) + ' vuelve a ser liso.'); pintar(); };
+      if (G && ch) G.to(ch, MOV ? { scale: 0.5, opacity: 0, duration: A.T.rap, ease: 'power2.in', onComplete: fin } : { opacity: 0, duration: 0.12, ease: 'none', onComplete: fin }); else fin(); }
+    /* mover un charm ya puesto a otro eslabón, de la misma pulsera o (Match) de la otra. Si el destino está ocupado, se intercambian.
+       Las reglas van por pulsera: NC charms y MAXC colgante. Devuelve true si entró. */
+    function mover(k1, i1, k2, i2) {
+      var a = E.pu[k1], b = E.pu[k2]; if (!a || !b || k2 >= n() || i2 < 0 || i2 >= NE) return false; var h = a.sl[i1], x = b.sl[i2]; if (!h || (k1 === k2 && i1 === i2)) return false;
+      if (k1 !== k2) { var ch = esColg(C.porH[h]) ? 1 : 0, cx = x && esColg(C.porH[x]) ? 1 : 0;
+        if (!x && cuenta(k2).n >= NC) { rechazo(k2, 'Esa pulsera ya tiene ' + NC); return false; }
+        if (cuenta(k2).col - cx + ch > MAXC) { rechazo(k2, 'Esa pulsera ya tiene su colgante'); return false; }
+        if (cuenta(k1).col - ch + cx > MAXC) { rechazo(k1, 'Esa pulsera ya tiene su colgante'); return false; } }
+      a.sl[i1] = x || null; b.sl[i2] = h; E.k = k2; pintar(); rebote(k2, i2); if (x) rebote(k1, i1);
+      aviso(C.nom(C.porH[h]) + ' ahora está en el eslabón ' + (i2 + 1) + (n() > 1 ? ' de la pulsera ' + (k2 + 1) : '') + (x ? ', y ' + C.nom(C.porH[x]) + ' cambió de lugar' : '') + '.'); return true; }
+    function pasar(k, i) { var k2 = 1 - k; if (n() < 2 || !E.pu[k].sl[i]) return false; var d = proximo(k2); if (d < 0) { rechazo(k2, 'Esa pulsera ya tiene ' + NC); return false; }
+      var ok = mover(k, i, k2, d); if (ok) toast('Pasó a la pulsera ' + (k2 + 1) + '.'); return ok; }
 
-    /* reordenar arrastrando, sin salir del grupo de charms; un toque sin mover lo quita */
-    var D = null, noClic = 0;
+    /* escritorio: se agarra y se arrastra. Celular: toque largo → «ahora toca dónde va». Botón «Mover un charm». Teclado: flechas. (Igual que «Crea tu pulsera».) */
+    var arr = null, tragar = false, lp = null, lpXY = null, noClic = 0;
     var pul = $('#paq-pulseras');
-    pul.addEventListener('pointerdown', function (e) { var s = e.target.closest('.paqs'); if (!s || !s.classList.contains('es-lleno') || (e.pointerType === 'mouse' && e.button)) return;
-      D = { s: s, k: +s.dataset.k, i: +s.dataset.i, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, dedo: e.pointerType !== 'mouse' };
-      if (D.dedo) { var d0 = D; D.t = setTimeout(function () { if (D === d0 && !D.on) { agarrar(D.x, D.y); vibra(12); } }, 380); } });
-    function agarrar(x, y) { var im = D.s.querySelector('.paqs__charm'), r = D.s.getBoundingClientRect(); D.on = true; D.w = r.width; D.v = document.createElement('span'); D.v.className = 'paq__vuela'; D.v.style.width = r.width + 'px';
-      var c = new Image(); c.src = im.src; c.alt = ''; D.v.appendChild(c); document.body.appendChild(D.v); D.s.classList.add('es-arrastra'); pul.classList.add('es-moviendo'); try { D.s.setPointerCapture(D.id); } catch (er) {}
-      D.v.style.transform = 'translate(' + (x - D.w / 2) + 'px,' + (y - D.w * (D.dedo ? 1.1 : 0.5)) + 'px) rotate(-6deg) scale(' + (D.dedo ? 1.25 : 1) + ')'; }
-    function slots(k) { return $$('.paqs[data-k="' + k + '"]', arma); }
-    function cerca(x, y) { var m = null, md = 1e9; slots(D.k).forEach(function (s) { var r = s.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y); if (d < md) { md = d; m = s; } }); return md < (D.w || 40) * 1.7 ? m : null; }
-    addEventListener('pointermove', function (e) { if (!D || e.pointerId !== D.id) return;
-      if (!D.on) { if (Math.hypot(e.clientX - D.x, e.clientY - D.y) < 8) return;
-        if (D.dedo) { clearTimeout(D.t); D = null; return; }   // el dedo se movió antes del toque largo: es scroll, no arrastre
-        agarrar(e.clientX, e.clientY); }
-      D.v.style.transform = 'translate(' + (e.clientX - D.w / 2) + 'px,' + (e.clientY - D.w * (D.dedo ? 1.1 : 0.5)) + 'px) rotate(-6deg) scale(' + (D.dedo ? 1.25 : 1) + ')';
-      var t = cerca(e.clientX, e.clientY); slots(D.k).forEach(function (s) { s.classList.toggle('es-cerca', s === t && s !== D.s); }); e.preventDefault(); }, { passive: false });
-    function soltar(e, cancelado) { if (!D || (e && e.pointerId !== D.id)) return; var d = D; D = null; clearTimeout(d.t); if (!d.on) return;
-      noClic = performance.now(); d.s.classList.remove('es-arrastra'); pul.classList.remove('es-moviendo'); if (d.v.parentNode) d.v.parentNode.removeChild(d.v); slots(d.k).forEach(function (s) { s.classList.remove('es-cerca'); });
-      if (cancelado) return; D = d; var t = cerca(e.clientX, e.clientY); D = null;
-      if (t && t !== d.s) cambiar(d.k, d.i, +t.dataset.i); else { rebote(d.k, d.i); if (!t) toast('Los charms del paquete van juntos: muévelo dentro de sus ' + NC + ' lugares.'); } }
-    addEventListener('pointerup', function (e) { soltar(e, false); }); addEventListener('pointercancel', function (e) { soltar(e, true); });
-    pul.addEventListener('touchmove', function (e) { if (D && D.on) e.preventDefault(); }, { passive: false }); // con un charm en la mano, la página no hace scroll
+    function boton(k, i) { return $('.paqs[data-k="' + k + '"][data-i="' + i + '"]', arma); }
+    function salirMover() { if (!M && !elige) return; M = null; elige = false; $$('.paqs.es-mueve', arma).forEach(function (x) { x.classList.remove('es-mueve'); }); pintarHerr(); }
+    function entrarMover(k, i) { M = { k: k, i: i }; elige = false; E.k = k; $$('.paqs.es-mueve', arma).forEach(function (x) { x.classList.remove('es-mueve'); }); var b = boton(k, i); if (b) b.classList.add('es-mueve'); pintarHerr(); vibra(12);
+      if (G && MOV && b) G.fromTo(b, { scale: 1.18 }, { scale: 1, duration: A.T.est, ease: A.CLIC, clearProps: 'transform' });
+      aviso('Moviendo ' + C.nom(C.porH[E.pu[k].sl[i]]) + '. Toca el eslabón donde lo quieres' + (n() > 1 ? ', o el botón para pasarlo a la otra pulsera.' : '.')); }
+    function cercaXY(x, y) { var m = null, dm = 1e9, w = 40; $$('.paqs', arma).forEach(function (s) { if (!s.offsetParent) return; var r = s.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y); w = r.width; if (d < dm) { dm = d; m = s; } }); return dm < Math.max(60, w * 1.25) ? m : null; }
+    function marcar(s) { $$('.paqs.es-cerca', arma).forEach(function (x) { if (x !== s) x.classList.remove('es-cerca'); }); if (s) s.classList.add('es-cerca'); }
+    pul.addEventListener('pointerdown', function (e) { var s = e.target.closest('.paqs'); if (!s || !s.classList.contains('es-lleno')) return; var k = +s.dataset.k, i = +s.dataset.i;
+      if (e.pointerType === 'touch') { lpXY = [e.clientX, e.clientY]; clearTimeout(lp); lp = setTimeout(function () { lp = null; tragar = true; entrarMover(k, i); }, 380); return; }
+      if (e.button !== 0) return;
+      arr = { k: k, i: i, x: e.clientX, y: e.clientY, on: false, v: null, ch: s.querySelector('.paqs__charm') }; });
     pul.addEventListener('contextmenu', function (e) { if (e.target.closest('.paqs')) e.preventDefault(); });
+    addEventListener('pointermove', function (e) {
+      if (lp && Math.hypot(e.clientX - lpXY[0], e.clientY - lpXY[1]) > 10) { clearTimeout(lp); lp = null; }
+      if (!arr) return;
+      if (!arr.on) { if (Math.hypot(e.clientX - arr.x, e.clientY - arr.y) < 7 || !arr.ch) return;
+        arr.on = true; salirMover(); var r = arr.ch.getBoundingClientRect(), v = arr.ch.cloneNode(); v.className = 'vuela vuela--mano'; v.removeAttribute('style'); arr.w = arr.ch.offsetWidth; arr.h = arr.ch.offsetHeight; v.style.width = arr.w + 'px'; v.style.height = arr.h + 'px'; document.body.appendChild(v);
+        arr.v = v; arr.ch.style.opacity = '0.25'; document.documentElement.classList.add('es-arrastrando');
+        if (G) G.set(v, { x: r.left + r.width / 2 - arr.w / 2, y: r.top + r.height / 2 - arr.h / 2, scale: 1.12, rotation: -5 }); }
+      var x = e.clientX - arr.w / 2, y = e.clientY - arr.h * 0.35;
+      if (G) G.set(arr.v, { x: x, y: y }); else arr.v.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+      marcar(cercaXY(e.clientX, e.clientY));
+    }, { passive: true });
+    function finArrastre(e, cancela) {
+      clearTimeout(lp); lp = null; if (!arr) return; var a = arr; arr = null; if (!a.on) return;
+      tragar = true; setTimeout(function () { tragar = false; }, 80); noClic = performance.now(); marcar(null); document.documentElement.classList.remove('es-arrastrando');
+      var orig = boton(a.k, a.i), r = orig.getBoundingClientRect(), t = cancela ? null : cercaXY(e.clientX, e.clientY), fue = t && t !== orig ? mover(a.k, a.i, +t.dataset.k, +t.dataset.i) : false;
+      var quita = function () { if (a.v && a.v.parentNode) a.v.parentNode.removeChild(a.v); };
+      if (a.ch) a.ch.style.opacity = '';
+      if (fue || !G || !MOV) { quita(); return; }
+      var ch = charmEn(a.k, a.i); // no entró: vuelve a su sitio con elástico
+      G.to(a.v, { x: r.left + r.width / 2 - a.w / 2, y: r.top + r.height / 2 - a.h / 2, scale: 1, rotation: 0, duration: 0.45, ease: 'elastic.out(1,0.6)', onStart: function () { if (ch) ch.style.opacity = '0'; }, onComplete: function () { quita(); if (ch) ch.style.opacity = ''; } });
+    }
+    addEventListener('pointerup', function (e) { finArrastre(e, false); }); addEventListener('pointercancel', function (e) { finArrastre(e, true); });
     // Match en celular: deslizar la pulsera de lado pasa a la otra
     var sw = null; pul.addEventListener('touchstart', function (e) { sw = e.touches.length === 1 && n() > 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
-    pul.addEventListener('touchend', function (e) { if (!sw || performance.now() - noClic < 350 || (D && D.on)) { sw = null; return; } var t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y; sw = null;
+    pul.addEventListener('touchend', function (e) { if (!sw || performance.now() - noClic < 350 || tragar) { sw = null; return; } var t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y; sw = null;
       if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6 && matchMedia('(max-width:899px)').matches) { noClic = performance.now(); irA(E.k + (dx < 0 ? 1 : -1)); } }, { passive: true });
     pul.addEventListener('click', function (e) {
       var a = e.target.closest('.paqp__talla a'); if (a) return;
+      if (e.target.closest('#paq-mover')) { e.stopPropagation(); if (M || elige) salirMover(); else { elige = true; pintarHerr(); aviso('Toca el charm que quieres mover.'); } return; }
+      if (e.target.closest('#paq-pasar')) { e.stopPropagation(); if (M) { var m0 = M; salirMover(); pasar(m0.k, m0.i); } return; }
       var tb = e.target.closest('.paq__tabs .pestana'); if (tb) { irA(+tb.dataset.tab); return; }
       var s = e.target.closest('.paqs'), caja = e.target.closest('.paqp');
-      if (s) { if (performance.now() - noClic < 350) return; var k = +s.dataset.k, i = +s.dataset.i; if (E.pu[k].sl[i]) { quitar(k, i); return; } }
+      if (s) { if (tragar) { tragar = false; return; } if (performance.now() - noClic < 350) return; var k = +s.dataset.k, i = +s.dataset.i, u = E.pu[k];
+        if (M) { var de = M; salirMover(); if (de.k !== k || de.i !== i) mover(de.k, de.i, k, i); return; }
+        if (elige) { if (u.sl[i]) entrarMover(k, i); return; }
+        if (u.sl[i]) { quitar(k, i); return; }
+        if (cuenta(k).n >= NC) { E.k = k; pintar(); toast(n() > 1 ? 'Esa pulsera ya tiene ' + NC + '. Quita un charm o muévelo aquí.' : 'Tu pulsera ya tiene sus ' + NC + ' charms. Mueve uno aquí si quieres.'); return; }
+        u.meta = i; E.k = k; pintar(); if (G && MOV) G.fromTo(s, { scale: 0.86 }, { scale: 1, duration: A.T.est, ease: A.CLIC, clearProps: 'transform' }); aviso('Eslabón ' + (i + 1) + ' marcado: ahí va el próximo charm.'); return; }
       if (caja && !e.target.closest('select,label') && +caja.dataset.k !== E.k) { E.k = +caja.dataset.k; pintar(); } });
-    pul.addEventListener('keydown', function (e) { var s = e.target.closest && e.target.closest('.paqs'); if (!s || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return; var k = +s.dataset.k, i = +s.dataset.i; if (!E.pu[k].sl[i]) return;
-      e.preventDefault(); var t = i + (e.key === 'ArrowRight' ? 1 : -1); if (cambiar(k, i, t)) { var f = $('.paqs[data-k="' + k + '"][data-i="' + t + '"]', arma); if (f) f.focus(); } });
-    pul.addEventListener('pointerover', function (e) { if (e.pointerType !== 'mouse') return; var s = e.target.closest('.paqs'); if (s && !D) mecer(s.querySelector('.paqs__charm'), 12); });
+    document.addEventListener('click', function (e) { if ((M || elige) && !e.target.closest('#paq-pulseras')) salirMover(); });
+    pul.addEventListener('keydown', function (e) { var s = e.target.closest && e.target.closest('.paqs'); if (!s) return; var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (!d) return;
+      e.preventDefault(); var k = +s.dataset.k, i = +s.dataset.i, t = md(i + d); if (E.pu[k].sl[i]) mover(k, i, k, t); var f = boton(k, t); if (f) f.focus(); });
+    pul.addEventListener('pointerover', function (e) { if (e.pointerType !== 'mouse') return; var s = e.target.closest('.paqs'); if (s && !arr) mecer(s.querySelector('.paqs__charm'), 12); });
     pul.addEventListener('change', function (e) { var s = e.target.closest('select'); if (!s) return; var k = +s.dataset.k; E.pu[k].base = s.value; E.k = k; pintar(); aviso('Base ' + s.value.toLowerCase() + '.'); });
     $('#paq-filtros').addEventListener('click', function (e) { var b = e.target.closest('.paqq'); if (!b || b.dataset.f === E.f) return; E.f = b.dataset.f; E.pag = 1; pintarLista(); $('#paq-grid').scrollLeft = 0; $('#paq-grid').scrollTop = 0; });
     $('#paq-filtros').addEventListener('keydown', function (e) { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; var l = $$('.paqq', $('#paq-filtros')), i = l.indexOf(document.activeElement); if (i < 0) return; e.preventDefault(); var t = l[(i + (e.key === 'ArrowRight' ? 1 : l.length - 1)) % l.length]; t.focus(); t.click(); });
@@ -248,7 +299,7 @@
       toast(FL && FL.falta ? FL.falta : 'Completa tu paquete para pedirlo.');
       if (avanzar()) { pintar(); var el = $('.paq__elige', arma); scrollTo({ top: el.getBoundingClientRect().top + scrollY - (innerWidth < 900 ? 70 : 110), behavior: A.REDUCE ? 'auto' : 'smooth' }); } }
     $('#paq-pedir').addEventListener('click', noTodavia); $('#paq-pedir').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') noTodavia(e); });
-    $('#paq-vaciar').addEventListener('click', function () { for (var k = 0; k < 2; k++) E.pu[k].sl = vacia().sl; E.k = 0; pintar(); aviso('Paquete vacío.'); });
+    $('#paq-vaciar').addEventListener('click', function () { salirMover(); for (var k = 0; k < 2; k++) { E.pu[k].sl = vacia().sl; E.pu[k].meta = INI; } E.k = 0; pintar(); aviso('Paquete vacío.'); });
 
     /* barra fija de celular: mientras el armador está en pantalla muestra el paquete */
     var FL = null, enVista = false;
@@ -269,10 +320,11 @@
     }
     $('#paq-min').addEventListener('click', minimizar);
     document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || arma.hidden || document.querySelector('.ya__hoja:not([hidden])') || document.body.classList.contains('hp-on')) return;
+      if (M || elige) { e.preventDefault(); salirMover(); return; }
       var r = arma.getBoundingClientRect(); if (arma.contains(document.activeElement) || (r.top < innerHeight && r.bottom > 0)) { e.preventDefault(); minimizar(); } });
     if (G && MOV) { // entrada en vaivén; al terminar se limpia para que mande el CSS (antes quedaban giradas 9° y al 86 %)
       var tj = $$('.paqt', menu); G.set(tj, { rotation: function (i) { return i ? 9 : -9; }, scale: 0.86, opacity: 0, transformOrigin: function (i) { return i ? '90% 0%' : '10% 0%'; } });
       ScrollTrigger.create({ trigger: menu, start: 'top 82%', once: true, onEnter: function () { G.to(tj, { rotation: function (i) { return i ? 1.3 : -1.2; }, scale: 1, opacity: 1, duration: 0.7, ease: 'back.out(2.2)', stagger: 0.14, clearProps: 'transform,opacity,transformOrigin' }); } }); }
-    window.LS_paquete = { cuenta: cuenta, irA: irA, minimizar: minimizar, estado: E, reglas: { eslabones: NE, lisos: LISOS, charms: NC, maxColgantes: MAXC, muneca: CM }, mensaje: mensaje, abrir: abrir };
+    window.LS_paquete = { cuenta: cuenta, irA: irA, minimizar: minimizar, estado: E, reglas: { eslabones: NE, lisos: LISOS, charms: NC, maxColgantes: MAXC, muneca: CM }, mensaje: mensaje, abrir: abrir, mover: mover, pasar: pasar, orden: INTER, enOrden: enOrden, frente: FRENTE, inicio: INI };
   });
 })();
