@@ -1,21 +1,36 @@
 /* ============================================================
    PAQUETES · menú de la isla
-   Precios confirmados por la clienta (dic-2026):
-   Unitario S/ 120: 1 pulsera con 4 charms premium + 1 colgante.
-   Match S/ 235: 2 pulseras, cada una con 4 charms premium + 1 colgante.
-   La regla es fija: los 4 primeros lugares son charms premium y el
-   quinto SIEMPRE es un colgante.
+   Regla de la tienda (dic-2026):
+   Cada pulsera del paquete tiene 18 eslabones: 13 eslabones
+   lisos de base + 5 charms a elección.
+   Unitario S/ 120: 1 pulsera.
+   Match S/ 235: 2 pulseras, cada una con sus 5 charms y su
+   propio color de base.
+   El colgante es opcional: como máximo 1 por pulsera.
+   Los charms se eligen entre todo el catálogo de la web que
+   esté en stock. No entran los agotados ni los dobles o cadenas
+   que ocupan 2 espacios.
 
-   [PENDIENTE] Qué charms son "premium": el catálogo de la tienda
-   no lo distingue. Mientras "premium" esté vacío, la web deja
-   elegir cualquier charm de un eslabón que esté en stock.
-   Para limitarlo, escribe aquí los códigos de los charms premium
-   (el código es el final del link del producto en la tienda):
-       premium: ['charm-ejemplo-uno', 'charm-ejemplo-dos'],
-   Lo mismo con "colgantes" (vacío = todos los colgantes en stock):
-   es la lista de la que se elige el quinto lugar.
+   Qué puedes cambiar aquí sin tocar el código:
+   - lista          nombre y precio de cada paquete.
+   - eslabones      eslabones de cada pulsera (lisos + charms).
+   - charms         cuántos charms lleva cada pulsera.
+   - lisos          solo informativo: eslabones - charms.
+   - maxColgantes   colgantes permitidos por pulsera (0 = ninguno).
+   - dobles         false = los dobles y cadenas no entran.
+                    [PENDIENTE] La web todavía no arma dobles
+                    dentro del paquete: déjalo en false hasta que
+                    la tienda confirme si entran.
+   - munecaHasta    talla máxima de muñeca del paquete, en cm.
+   - bases          colores de base que se ofrecen.
+   - soloEstos      vacío = todo el catálogo en stock. Para
+                    limitarlo, escribe los códigos de los charms
+                    (el final del link del producto en la tienda).
+   - escena         charms de las pulseras de muestra de la
+                    animación y de las tarjetas, de izquierda a
+                    derecha (2, el colgante al medio, y 2). Si uno
+                    se agota, la web pone otro real en su lugar.
 
-   "bases" son los colores de pulsera que se ofrecen en el paquete.
    Si este archivo queda mal escrito, la web usa estos mismos
    valores de fábrica.
    ============================================================ */
@@ -25,7 +40,18 @@ window.LS_CONFIG.paquetes = {
     { id: 'unitario', nombre: 'Paquete Unitario', precio: 120, pulseras: 1 },
     { id: 'match', nombre: 'Paquete Match', precio: 235, pulseras: 2 }
   ],
-  premium: [],
-  colgantes: [],
-  bases: ['Plateado', 'Oro rosa', 'Oro mate', 'Oro brillante']
+  eslabones: 18,
+  lisos: 13,
+  charms: 5,
+  maxColgantes: 1,
+  dobles: false,
+  munecaHasta: 16,
+  bases: ['Plateada', 'Dorada'],
+  soloEstos: [],
+  escena: {
+    uno: ['charm-destello-coleccion-plateado-gema-corazon-holografica', 'charm-coleccion-roja-mariposa-copia', 'charm-destello-coleccion-plateado-gema-corazon-lila', 'charm-coleccion-flor-flores-rosa-palo'],
+    unoColgante: 'charm-colgante-plateado-cherry',
+    dos: ['charm-coleccion-amarilla-red-sun', 'charm-destello-coleccion-oro-mariposa-azul', 'charm-destello-coleccion-dorado-gema-rosa-copia', 'charm-destello-coleccion-plateado-star'],
+    dosColgante: 'charm-colgante-dorado-corazon-rosado'
+  }
 };

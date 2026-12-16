@@ -558,4 +558,40 @@ html .capa .frase--bajo .fr__raya path{fill:none;stroke:var(--fucsia);stroke-wid
 .ya__placa{position:absolute;width:0;height:0;display:block}
 .vuela--placa{overflow:visible}
 /* piezas de celular (movil.css las muestra por debajo de 900 px) */
-.hc-abre,.hc-cab,.hc-pastilla,.flota__menu,.hoja__cerrar{display:none}
+.hc-abre,.hc-cab,.hc-pastilla,.flota__menu,.hoja__cerrar,.hp-pie,.paq__tabs{display:none}
+
+/* ============ v3.7 · el paquete de la tienda: pulsera de 18 eslabones, 5 charms juntos al frente ============ */
+.paqt__nota{font-size:var(--t-chico);font-weight:600;line-height:1.3;color:var(--fucsia-tinta)}
+.paqo{position:relative;width:100%;max-width:25rem;height:clamp(10.5rem,26svh,13rem);margin:0 auto calc(var(--s,2.4rem) * .95)}
+.paq__pulseras.es-dos .paqo{height:clamp(9rem,21svh,11rem)}
+.paqo__l{position:absolute;inset:0}
+.paqo__e{position:absolute;left:50%;top:50%;width:var(--s,2.4rem);height:calc(var(--s,2.4rem) * .82);margin:calc(var(--s,2.4rem) * -.41) 0 0 calc(var(--s,2.4rem) * -.5)}
+.paqo__e.es-lleno{z-index:2}.paqo__e.es-colg{z-index:3}
+.paqo__base{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none;filter:drop-shadow(0 .2rem .18rem rgba(61,10,36,.2));opacity:.95}
+.paqo__e.es-lleno .paqo__base{opacity:0}
+.paqo .paqs{position:absolute;inset:0;width:100%;aspect-ratio:auto;border-radius:.4rem;touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.paqo .paqs:not(.es-lleno){outline:1.5px dashed rgba(200,19,111,.55);outline-offset:1px;cursor:default}
+.paqo .paqs.es-meta{outline:2.5px solid var(--fucsia);outline-offset:2px}
+.paqo .paqs.es-lleno{touch-action:none;cursor:grab}
+.paqo .paqs.es-cerca{outline:3px solid var(--vino);outline-offset:3px}
+.paqo .paqs.es-arrastra .paqs__charm{opacity:.25}
+.paqo .paqs__charm{position:absolute;inset:auto;left:0;top:0;width:100%;height:auto;pointer-events:none;filter:drop-shadow(0 .2rem .18rem rgba(61,10,36,.2))}
+.paqo .paqs__charm.es-colgante{left:50%;top:0;width:auto;height:calc(var(--s,2.4rem) * 1.6);max-width:none}
+@media (prefers-reduced-motion:no-preference){.paqo .paqs.es-meta{animation:cad-late 1.1s ease-in-out infinite}}
+.paqo__c{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:56%;display:grid;gap:.15rem;justify-items:center;text-align:center;pointer-events:none}
+.paqo__c b{font-family:var(--f-display);font-weight:500;font-size:clamp(2rem,1.4rem + 2.6vw,3rem);line-height:.9;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.paqo__c b.paqo__lista{font-family:var(--f-mano);font-weight:400;font-size:clamp(2.1rem,1.6rem + 2.4vw,3rem);color:var(--fucsia-tinta);letter-spacing:0;display:inline-block;transform:rotate(-4deg)}
+.paqo__c span{font-size:var(--t-chico);font-weight:600;white-space:nowrap}
+.paqp__datos{grid-template-columns:minmax(0,9rem) minmax(0,1fr);align-items:end}
+.paqp__talla{display:grid;gap:.2rem;font-size:var(--t-chico);line-height:1.3;min-width:0}
+.paqp__talla .enlace{justify-self:start;text-align:left;font-size:var(--t-chico);min-height:1.6rem}
+.paq__filtros{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.paq__yacol{font-size:1.3rem;color:var(--fucsia-tinta);margin-left:.5rem;transform:rotate(-2deg)}
+.paqq.es-yacol{text-decoration:line-through;text-decoration-thickness:1.5px}
+.charm.es-yacol{background:#EDE7E1;border-style:dashed;cursor:not-allowed}
+.charm.es-yacol .charm__img img{opacity:.5}
+.charm__sello--no,.charm__sello--ya{white-space:normal;width:max-content;max-width:calc(100% - .5rem);text-align:center;line-height:1.1;font-size:.66rem;padding:.2rem .4rem}
+.charm__sello--ya{background:var(--fucsia);color:#fff}
+.paq__vuela{position:fixed;left:0;top:0;z-index:300;pointer-events:none;filter:drop-shadow(0 .5rem .5rem rgba(61,10,36,.35))}
+.paq__vuela img{display:block;width:100%;height:auto}
+@media (max-width:599px){.paqp__datos{grid-template-columns:1fr}}

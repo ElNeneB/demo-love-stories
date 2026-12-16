@@ -30,11 +30,11 @@
   .hc-abre{display:grid;gap:.35rem;margin-top:1.1rem}
   .hc-abre .btn{width:100%;min-height:3.4rem;font-size:1.05rem}
   .hc-abre p{font-size:.85rem;color:var(--tinta-suave)}
-  .paso.hc{position:fixed;left:0;right:0;bottom:max(var(--hc-b,0px),var(--hc-kb,0px));height:var(--hc-h,58svh);z-index:97;margin:0;padding:0 var(--margen) .45rem;background:var(--papel);
+  .paso.hc,.paq__elige.hp{position:fixed;left:0;right:0;bottom:max(var(--hc-b,0px),var(--hc-kb,0px));height:var(--hc-h,58svh);z-index:97;margin:0;padding:0 var(--margen) .45rem;background:var(--papel);
     border-top:1.5px solid var(--vino);border-radius:1.15rem 1.15rem 0 0;display:block;overflow:hidden auto;-webkit-overflow-scrolling:touch;box-shadow:0 -.7rem 1.8rem rgba(61,10,36,.2);
     transform:translate3d(0,110%,0);visibility:hidden;transition:transform .36s cubic-bezier(.22,1.2,.36,1),visibility 0s .36s;overscroll-behavior:contain;will-change:transform}
-  body.hc-on .paso.hc{transform:translate3d(0,var(--hc-y,0px),0);visibility:visible;transition:transform .36s cubic-bezier(.22,1.2,.36,1),visibility 0s}
-  body.hc-arrastra .paso.hc{transition:none}
+  body.hc-on .paso.hc,body.hp-on .paq__elige.hp{transform:translate3d(0,var(--hc-y,0px),0);visibility:visible;transition:transform .36s cubic-bezier(.22,1.2,.36,1),visibility 0s}
+  body.hc-arrastra .paso.hc,body.hc-arrastra .paq__elige.hp{transition:none}
   .paso.hc .paso__t,.paso.hc .paso__ayuda,.paso.hc .crea__ref--abajo{display:none}
   .hc-cab{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:1.05rem var(--margen) .45rem;margin:0 calc(var(--margen) * -1);position:sticky;top:0;z-index:3;background:var(--papel);touch-action:none;cursor:grab}
   .hc-cab::before{content:"";position:absolute;left:50%;top:.42rem;width:2.6rem;height:.28rem;margin-left:-1.3rem;border-radius:1rem;background:var(--vino);opacity:.35}
@@ -46,9 +46,9 @@
   .paso.hc .pestanas{position:sticky;top:3.95rem;z-index:2;background:var(--papel);border-bottom:1px solid rgba(61,10,36,.14)}
   .paso.hc .busca__chips,.paso.hc .pestanas{scroll-snap-type:x proximity}
   .paso.hc .busca__chips>*,.paso.hc .pestana{scroll-snap-align:start}
-  .paso.hc .bandeja{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(5.4rem,1fr));grid-auto-columns:auto;overflow:visible;
+  .paso.hc .bandeja,.paq__elige.hp .bandeja{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(5.4rem,1fr));grid-auto-columns:auto;overflow:visible;
     margin:0;padding:.55rem 0 .7rem;align-content:start;gap:.45rem .4rem;scroll-snap-type:none}
-  .paso.hc .bandeja__vacio{grid-row:auto;grid-column:1/-1}
+  .paso.hc .bandeja__vacio,.paq__elige.hp .bandeja__vacio{grid-row:auto;grid-column:1/-1}
   .paso.hc .bandeja__pie{gap:.4rem 1rem;padding:.1rem 0 .6rem}
   .paso.hc .bandeja__pie .btn{min-height:3rem;flex:1 1 100%}
   .paso.hc .bandeja__pie .enlace{min-height:2.75rem}
@@ -68,6 +68,35 @@
   .cinta{isolation:isolate}
   .paso{position:relative;z-index:0}
   .paso.hc{z-index:97}
+  /* ---- v3.7 · paquetes: misma hoja de charms, misma pastilla; la pulsera de 18 eslabones queda arriba ---- */
+  .paq__elige.hp{display:block;gap:0;z-index:97;color:var(--vino)}
+  .paq__elige.hp .paq__mini,.paq__elige.hp .paq__sigue{display:none}
+  .paq__elige.hp .busca{display:flex;margin-bottom:.4rem}
+  .paq__elige.hp .paq__filtros{position:sticky;top:3.95rem;z-index:2;background:var(--papel);padding:.3rem 0 .4rem;border-bottom:1px solid rgba(61,10,36,.14);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .paq__elige.hp .paq__filtros .paqq{flex:none}
+  .paq__elige.hp .paq__yacol{display:none}
+  .paq__elige.hp .enlace{min-height:2.75rem}
+  .hp-pie{display:flex;justify-content:space-between;gap:1rem;padding:.2rem 0 .5rem;border-top:1px solid rgba(61,10,36,.14)}
+  .hp-abre{margin-top:0}
+  .hp-abre p{color:inherit;opacity:.8}
+  .paq__armacab .enlace,.paq__min{min-height:2.75rem}
+  .paq__tabs{display:flex;margin:0;padding:0;gap:1.2rem;border-bottom:1.5px solid rgba(61,10,36,.18)}
+  .paq__tabs .pestana small{font-weight:500;font-size:.8em;margin-left:.25em;color:var(--fucsia-tinta)}
+  .paq__pulseras.es-dos .paqp:not(.es-activa){display:none}
+  .paq__pulseras.es-dos .paqp__t{display:none}
+  .paq__pulseras.es-dos{gap:.6rem}
+  .paqo .paqs::after{content:"";position:absolute;left:-1px;right:-1px;top:50%;height:44px;transform:translateY(-50%)}
+  .paq__pulseras.es-moviendo .paqs:not(.es-arrastra){outline:2.5px dashed var(--fucsia);outline-offset:2px}
+  .flota.es-paquete .flota__t span,.flota.es-paquete .flota__t span[data-corto]{font-size:.74rem;display:block;white-space:nowrap}
+  .flota.es-paquete .flota__t span[data-corto]::after{content:none}
+  .flota.es-paquete .flota__t{flex:1 1 auto}
+  .flota.es-paquete .btn{flex:0 0 auto;padding-inline:1rem}
+  body.hp-on .paq__pulseras{position:sticky;top:calc(var(--nav-h) + .1rem);z-index:6}
+  body.hp-on .paqp__datos{visibility:hidden}
+  .paqp__t{position:absolute;z-index:1;left:.8rem;top:.45rem}
+  .paqp{position:relative}
+  @media (max-height:640px){.paqo{height:clamp(7.4rem,21svh,9.2rem)}}
+  body.hp-on .toast{bottom:calc(var(--hc-b,4rem) + .8rem)}
   /* ---- ya tengo mi pulsera: un poco más alta para que las cadenas cuelguen ---- */
   .ya__escena{height:clamp(9rem,24svh,11.8rem)}
 
@@ -92,14 +121,17 @@
 
   /* ---- horizontal ---- */
   @media (orientation:landscape) and (max-height:520px){
-    .paso.hc{left:50%;height:auto;top:calc(var(--nav-h) + .3rem);border-left:1.5px solid var(--vino);border-radius:1.15rem 0 0 0}
+    .paso.hc,.paq__elige.hp{left:50%;height:auto;top:calc(var(--nav-h) + .3rem);border-left:1.5px solid var(--vino);border-radius:1.15rem 0 0 0}
+    body.hp-on .paq__pulseras{width:calc(50% - .5rem)}
+    body.hp-on .paqo{height:8.2rem}
     .crea__vista{position:relative;top:auto}
     body.hc-on .crea__vista{position:sticky;top:0;padding-right:calc(50% + .5rem)}
     .aro__centro{display:none}
+    .paqx{height:calc(100svh - var(--nav-h) - var(--hc-b,4rem) - .4rem);min-height:0}
     .hc-abre .btn{min-height:3rem}
   }
 }
 @media (max-width:899px) and (prefers-reduced-motion:reduce){
-  .paso.hc,body.hc-on .paso.hc,.hc-pastilla,.pl-cuerpo,.pl-btn::after{transition:none}
+  .paso.hc,body.hc-on .paso.hc,.paq__elige.hp,body.hp-on .paq__elige.hp,.hc-pastilla,.pl-cuerpo,.pl-btn::after{transition:none}
   .flota__t b.es-late{animation:none}
 }

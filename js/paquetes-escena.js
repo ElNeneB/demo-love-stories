@@ -10,10 +10,10 @@
     if (!esc || !P) return;
     var C = P.catalogo, CF = ((window.LS_CONFIG || {}).paquetes || {}).escena || {};
     var FAB = {
-      uno: ['charm-coleccion-amarilla-red-sun', 'charm-destello-coleccion-plateado-corazon-leopardo', 'charm-destello-coleccion-oro-mariposa-azul', 'charm-destello-coleccion-plateado-corazon-con-gemas-copia'],
-      unoColgante: 'charm-colgante-dorado-corazon-rosado',
-      dos: ['charm-coleccion-amarilla-cherrys', 'charm-destello-coleccion-plateado-star', 'charm-destello-coleccion-plateado-corona', 'charm-destello-coleccion-plateado-corazon-flechado'],
-      dosColgante: 'charm-colgante-plateado-luna-y-estrella'
+      uno: ['charm-destello-coleccion-plateado-gema-corazon-holografica', 'charm-coleccion-roja-mariposa-copia', 'charm-destello-coleccion-plateado-gema-corazon-lila', 'charm-coleccion-flor-flores-rosa-palo'],
+      unoColgante: 'charm-colgante-plateado-cherry',
+      dos: ['charm-coleccion-amarilla-red-sun', 'charm-destello-coleccion-oro-mariposa-azul', 'charm-destello-coleccion-dorado-gema-rosa-copia', 'charm-destello-coleccion-plateado-star'],
+      dosColgante: 'charm-colgante-dorado-corazon-rosado'
     };
     var usados = {};
     function elegir(lista, k, n) { // los de la configuración o los de fábrica; si uno ya no está, otro real en stock del mismo tipo
@@ -29,7 +29,9 @@
     if (S1.length < 4 || !C1 || !B1) return;
     window.LS_paqCharms = { S1: S1, C1: C1, S2: S2.length === 4 ? S2 : S1, C2: C2 || C1 }; // los usan las tarjetas (js/paquetes-tarjetas.js)
 
-    var N = 14, SLOTS = [11, 13, 1, 3], SLOT_COL = 7;
+    // v3.7 · regla de la tienda: 18 eslabones; los 5 charms van juntos al frente (abajo) y el colgante, al medio
+    var RG = (window.LS_CONFIG || {}).paquetes || {}, N = RG.eslabones >= 12 && RG.eslabones <= 26 ? Math.round(RG.eslabones) : 18, MED = Math.round(N / 2);
+    var SLOTS = [MED + 2, MED + 1, MED - 1, MED - 2], SLOT_COL = MED;
     var mundo = document.createElement('div'); mundo.className = 'paqx__mundo'; esc.appendChild(mundo);
     function img(p, cls) { var i = new Image(); i.src = C.img(p.i); i.alt = ''; i.draggable = false; i.decoding = 'async'; i.loading = 'lazy'; if (cls) i.className = cls; return i; }
     function anillo(n, sq, col, base) {
