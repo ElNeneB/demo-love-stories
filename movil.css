@@ -128,6 +128,10 @@
     body.hc-on .crea__vista{position:sticky;top:0;padding-right:calc(50% + .5rem)}
     .aro__centro{display:none}
     .paqx{height:calc(100svh - var(--nav-h) - var(--hc-b,4rem) - .4rem);min-height:0}
+    .paqx__nota{left:auto;right:calc(50% + min(46svh,30vw));translate:none;top:16%;font-size:1.35rem}
+    .paqx__sello{padding:.25rem .45rem .35rem}
+    .paqx__sello span{font-size:.75rem}
+    .paqx__sello b{font-size:1.3rem}
     .hc-abre .btn{min-height:3rem}
   }
 }
@@ -135,3 +139,5 @@
   .paso.hc,body.hc-on .paso.hc,.paq__elige.hp,body.hp-on .paq__elige.hp,.hc-pastilla,.pl-cuerpo,.pl-btn::after{transition:none}
   .flota__t b.es-late{animation:none}
 }
+/* v3.8 · en pantallas muy angostas las etiquetas de la escena no rozan los charms repartidos */
+@media (max-width:340px){.paqx__sello{padding:.35rem .6rem .45rem}.paqx__sello span{font-size:.95rem}.paqx__sello b{font-size:1.75rem}}

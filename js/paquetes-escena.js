@@ -31,7 +31,10 @@
 
     // v3.7 · regla de la tienda: 18 eslabones; los 5 charms van juntos al frente (abajo) y el colgante, al medio
     var RG = (window.LS_CONFIG || {}).paquetes || {}, N = RG.eslabones >= 12 && RG.eslabones <= 26 ? Math.round(RG.eslabones) : 18, MED = Math.round(N / 2);
-    var SLOTS = [MED + 2, MED + 1, MED - 1, MED - 2], SLOT_COL = MED;
+    // v3.8 · los 5 charms van repartidos por el óvalo (0 = arriba, sigue como el reloj), con espacios distintos y sin espejo entre las dos pulseras.
+    // El colgante, abajo, para que cuelgue. Se evita el lado donde las pulseras se cruzan (derecha de la 1, izquierda de la 2).
+    var LUG = N === 18 ? { 1: { s: [15, 1, 8, 12], c: 10 }, 2: { s: [17, 2, 5, 10], c: 8 } }
+      : { 1: { s: [MED + 2, MED + 1, MED - 1, MED - 2], c: MED }, 2: { s: [MED + 2, MED + 1, MED - 1, MED - 2], c: MED } };
     var mundo = document.createElement('div'); mundo.className = 'paqx__mundo'; esc.appendChild(mundo);
     function img(p, cls) { var i = new Image(); i.src = C.img(p.i); i.alt = ''; i.draggable = false; i.decoding = 'async'; i.loading = 'lazy'; if (cls) i.className = cls; return i; }
     function anillo(n, sq, col, base) {
@@ -40,6 +43,7 @@
       if (rb) { rb.className = 'paqx__ring paqx__ring--atras'; mundo.insertBefore(rb, mundo.firstChild); r.style.zIndex = 3; rb.style.zIndex = 1; }
       var capa = function (k) { if (!rb) return r; var p = pos(k); return p.x < 0 && p.y < 0 ? rb : r; };
       var links = [], charms = [];
+      var SLOTS = LUG[n].s, SLOT_COL = LUG[n].c;
       for (var k = 0; k < N; k++) { if (SLOTS.indexOf(k) >= 0 || k === SLOT_COL) continue;
         var l = document.createElement('div'); l.className = 'paqx__l'; l.appendChild(img(base)); l._k = k; capa(k).appendChild(l); links.push(l); }
       sq.concat([col]).forEach(function (p, j) { var c = document.createElement('div'), es = j === 4; c.className = 'paqx__c' + (es ? ' paqx__c--col' : ''); c._k = es ? SLOT_COL : SLOTS[j];
@@ -87,7 +91,8 @@
         tl.fromTo(l, { x: function () { return p().x; }, y: function () { return p().y; }, rotation: function () { return p().r - 50; }, scale: 0, opacity: 0 },
           { x: function () { return p().x; }, y: function () { return p().y; }, rotation: function () { return p().r; }, scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(2.2)' }, t0 + i * st); });
       var t1 = t0 + R.links.length * st + 0.1;
-      R.charms.forEach(function (c, j) { var L = LIB[j], p = function () { return pos(c._k); }, col = c.classList.contains('paqx__c--col');
+      var turno = R.charms.map(function (c) { return c._k; }).sort(function (a, b) { return a - b; }); // v3.8: entran siguiendo el óvalo, desde arriba
+      R.charms.forEach(function (c, j0) { var L = LIB[j0], p = function () { return pos(c._k); }, col = c.classList.contains('paqx__c--col'), j = turno.indexOf(c._k);
         tl.set(c, { x: function () { return L[0] * g.W; }, y: function () { return L[1] * g.H; }, rotation: L[2], scale: 1.18 }, 0);
         var t = t1 + j * (rapido ? 0.22 : 0.42);
         tl.to(c, { x: function () { return p().x; }, y: function () { return p().y; }, rotation: function () { return col ? 0 : p().r; }, scale: 1, duration: rapido ? 0.3 : 0.42, ease: 'back.out(1.9)' }, t);
