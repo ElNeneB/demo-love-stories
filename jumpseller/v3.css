@@ -648,3 +648,7 @@ html .capa .frase--bajo .fr__raya path{fill:none;stroke:var(--fucsia);stroke-wid
 /* La columna de las pulseras (laptop) era sticky, pero estirada a la altura de su fila: solo se movía al final y tapaba el total y
    «tu pulsera está lista: ya puedes pedir» de .paq__fin. Queda en su sitio (en celular, la hoja de charms sigue fijándola: movil.css). */
 @media (min-width:900px){.paq__pulseras{position:static}}
+/* modo jumpseller: en la barra fija del celular la tarjeta es el botón principal y WhatsApp queda en contorno (con Shopify no cambia nada) */
+.flota--js #flota-pagar{background:var(--fucsia);border-color:var(--fucsia);color:#fff;order:1}
+.flota--js #flota-wa{background:var(--papel);border-color:var(--vino);color:var(--vino);order:2}
+@media (hover:hover){.flota--js #flota-pagar:hover{background:var(--vino);border-color:var(--vino)}.flota--js #flota-wa:hover{background:var(--vino);color:var(--papel)}}

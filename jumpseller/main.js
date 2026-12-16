@@ -402,7 +402,7 @@
       wa.parentNode.insertBefore(caja, wa); fila.appendChild(t); fila.appendChild(wa); caja.appendChild(fila); caja.appendChild(p);
       return { tarjeta: t, nota: p, wa: wa };
     }
-    if (USA_JS) { var fp = $('#flota-pagar'); if (fp) fp.setAttribute('aria-label', 'Pagar con tarjeta en la tienda en línea'); }
+    if (USA_JS) { var fp = $('#flota-pagar'); if (fp) { fp.setAttribute('aria-label', 'Pagar con tarjeta en la tienda en línea'); var fl0 = $('#flota'); if (fl0) fl0.classList.add('flota--js'); } }
     /* A3 (16-dic) · solo con Jumpseller: en el armador "Pagar con tarjeta" va arriba y "Pagar por WhatsApp" (más chico, mismo link y mensaje) debajo,
        igual en Paquetes y Regalos (clase crea__pedir--js, ver v3.css). Con Shopify no se toca nada. */
     if (USA_JS) { var pgA = $('#pagar'), wsA = $('#pedir'); if (pgA && wsA && pgA.parentNode === wsA.parentNode) { wsA.parentNode.insertBefore(pgA, wsA); pgA.closest('.crea__pedir').classList.add('crea__pedir--js'); } }
