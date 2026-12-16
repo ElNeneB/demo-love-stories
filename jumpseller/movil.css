@@ -1,0 +1,146 @@
+/* v3.6 · Celular (menos de 900 px). Ver PROPUESTA_MOVIL.md. La versión de computadora no usa nada de este archivo. */
+@media (max-width:899px){
+  html{overflow-x:clip}
+  .nav .nav__logo{transform:scale(.92)}
+  body{overscroll-behavior-x:none}
+
+  /* ---- barra del pulgar ---- */
+  .flota{gap:.4rem;padding-left:max(.6rem,env(safe-area-inset-left));padding-right:max(.6rem,env(safe-area-inset-right))}
+  .flota__menu{display:inline-flex;flex:none;width:2.9rem;min-height:3.25rem;flex-direction:column;gap:.28rem;border-radius:.7rem;background:var(--papel);-webkit-tap-highlight-color:transparent}
+  .flota__menu i{display:block;width:1.15rem;height:2px;border-radius:2px;background:var(--vino)}
+  .flota__menu:active{transform:scale(.94)}
+  .flota__t{flex:0 1 auto;min-width:3.4rem;overflow:hidden;-webkit-tap-highlight-color:transparent}
+  .flota__t span{overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:399px){.flota__t span[data-corto]{display:block;font-size:0}.flota__t span[data-corto]::after{content:attr(data-corto);font-size:.72rem}}
+  .flota__t b{display:inline-block;transform-origin:0 60%}
+  .flota__t b.es-late{animation:mv-late .5s cubic-bezier(.3,1.7,.5,1)}
+  @keyframes mv-late{0%{transform:scale(1)}35%{transform:scale(1.16) rotate(-2deg)}100%{transform:scale(1)}}
+  .flota .btn{flex:1 0 auto;font-size:.95rem;padding-inline:.55rem}
+  @media (max-width:359px){.flota__menu{width:2.75rem}.flota .btn{font-size:.88rem;padding-inline:.4rem}}
+
+  /* ---- menú a una mano ---- */
+  .hoja__cerrar{display:flex;margin-top:.6rem;min-height:3.25rem;width:100%;font-weight:700;background:transparent;color:var(--papel);border:1.5px solid currentColor;border-radius:.7rem;align-items:center;justify-content:center}
+  .hoja{overflow-y:auto;justify-content:flex-start;overscroll-behavior:contain}
+  .hoja__lista{margin-top:auto}
+  .hoja__lista .esl--hoja{min-height:3.4rem}
+  @media (max-height:700px){.hoja{padding-top:calc(var(--nav-h) + .6rem);padding-bottom:calc(.7rem + env(safe-area-inset-bottom))}.hoja__lista{gap:3px}.hoja__lista .esl--hoja{min-height:2.9rem;padding-block:.3rem}.hoja__lista .esl--hoja b{font-size:1.45rem;line-height:1}.hoja__cerrar{min-height:2.9rem;margin-top:.3rem}}
+  @media (orientation:landscape) and (max-height:520px){.hoja__lista{grid-template-columns:1fr 1fr}.hoja__cerrar{grid-column:1/-1}}
+
+  /* ---- hoja de charms ---- */
+  .hc-abre{display:grid;gap:.35rem;margin-top:1.1rem}
+  .hc-abre .btn{width:100%;min-height:3.4rem;font-size:1.05rem}
+  .hc-abre p{font-size:.85rem;color:var(--tinta-suave)}
+  .paso.hc,.paq__elige.hp{position:fixed;left:0;right:0;bottom:max(var(--hc-b,0px),var(--hc-kb,0px));height:var(--hc-h,58svh);z-index:97;margin:0;padding:0 var(--margen) .45rem;background:var(--papel);
+    border-top:1.5px solid var(--vino);border-radius:1.15rem 1.15rem 0 0;display:block;overflow:hidden auto;-webkit-overflow-scrolling:touch;box-shadow:0 -.7rem 1.8rem rgba(61,10,36,.2);
+    transform:translate3d(0,110%,0);visibility:hidden;transition:transform .36s cubic-bezier(.22,1.2,.36,1),visibility 0s .36s;overscroll-behavior:contain;will-change:transform}
+  body.hc-on .paso.hc,body.hp-on .paq__elige.hp{transform:translate3d(0,var(--hc-y,0px),0);visibility:visible;transition:transform .36s cubic-bezier(.22,1.2,.36,1),visibility 0s}
+  body.hc-arrastra .paso.hc,body.hc-arrastra .paq__elige.hp{transition:none}
+  .paso.hc .paso__t,.paso.hc .paso__ayuda,.paso.hc .crea__ref--abajo{display:none}
+  .hc-cab{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:1.05rem var(--margen) .45rem;margin:0 calc(var(--margen) * -1);position:sticky;top:0;z-index:3;background:var(--papel);touch-action:none;cursor:grab}
+  .hc-cab::before{content:"";position:absolute;left:50%;top:.42rem;width:2.6rem;height:.28rem;margin-left:-1.3rem;border-radius:1rem;background:var(--vino);opacity:.35}
+  .hc-cab b{font-family:var(--f-display);font-weight:500;font-size:1.45rem;line-height:1}
+  .hc-cab b small{font-family:var(--f-mano,inherit);font-size:.95rem;color:var(--fucsia);margin-left:.4rem;font-weight:400}
+  @media (max-width:359px){.hc-cab b small{display:none}}
+  .hc-cab .esl{min-height:2.75rem;padding:0 1rem;font-weight:700;border-radius:.7rem;background:var(--vino);color:var(--papel)}
+  .paso.hc .busca-zona{margin-bottom:.35rem}
+  .paso.hc .pestanas{position:sticky;top:3.95rem;z-index:2;background:var(--papel);border-bottom:1px solid rgba(61,10,36,.14)}
+  .paso.hc .busca__chips,.paso.hc .pestanas{scroll-snap-type:x proximity}
+  .paso.hc .busca__chips>*,.paso.hc .pestana{scroll-snap-align:start}
+  .paso.hc .bandeja,.paq__elige.hp .bandeja{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(5.4rem,1fr));grid-auto-columns:auto;overflow:visible;
+    margin:0;padding:.55rem 0 .7rem;align-content:start;gap:.45rem .4rem;scroll-snap-type:none}
+  .paso.hc .bandeja__vacio,.paq__elige.hp .bandeja__vacio{grid-row:auto;grid-column:1/-1}
+  .paso.hc .bandeja__pie{gap:.4rem 1rem;padding:.1rem 0 .6rem}
+  .paso.hc .bandeja__pie .btn{min-height:3rem;flex:1 1 100%}
+  .paso.hc .bandeja__pie .enlace{min-height:2.75rem}
+  .hc-pastilla{display:inline-flex;position:fixed;right:max(.7rem,env(safe-area-inset-right));bottom:calc(var(--hc-b,0px) + .65rem);z-index:94;min-height:3rem;padding:0 1.05rem;font-weight:700;border-radius:2rem;
+    background:var(--fucsia);color:var(--papel);border-color:var(--vino);box-shadow:0 .35rem .9rem rgba(61,10,36,.28);transform:translate3d(0,0,0);transition:transform .3s cubic-bezier(.22,1.3,.36,1),opacity .2s linear}
+  .hc-pastilla[hidden]{display:inline-flex;transform:translate3d(0,160%,0);opacity:0;pointer-events:none;visibility:hidden;transition:transform .25s ease-in,opacity .2s linear,visibility 0s .25s}
+  .hc-pastilla:active{transform:scale(.95)}
+
+  /* los eslabones son chicos en pantalla: su zona de toque crece a 44 px sin cambiar el dibujo */
+  .hueco__b::after{content:"";position:absolute;left:-2px;right:-2px;top:50%;height:44px;transform:translateY(-50%)}
+  .mover-btn::after,.propu__p::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;min-width:44px;transform:translateY(-50%)}
+  .propu__p{position:relative}
+  .propu__p::after{left:50%;right:auto;width:44px;transform:translate(-50%,-50%)}
+  .cinta__rango{height:2.75rem;margin:-.5rem 0}
+  .pie a{min-height:2.75rem;display:inline-flex;align-items:center}
+  /* la cinta queda en su propia capa: al arrastrarla no puede pintarse encima de la hoja de charms */
+  .cinta{isolation:isolate}
+  .paso{position:relative;z-index:0}
+  .paso.hc{z-index:97}
+  /* ---- v3.7 · paquetes: misma hoja de charms, misma pastilla; la pulsera de 18 eslabones queda arriba ---- */
+  .paq__elige.hp{display:block;gap:0;z-index:97;color:var(--vino)}
+  .paq__elige.hp .paq__mini,.paq__elige.hp .paq__sigue{display:none}
+  .paq__elige.hp .busca{display:flex;margin-bottom:.4rem}
+  .paq__elige.hp .paq__filtros{position:sticky;top:3.95rem;z-index:2;background:var(--papel);padding:.3rem 0 .4rem;border-bottom:1px solid rgba(61,10,36,.14);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .paq__elige.hp .paq__filtros .paqq{flex:none}
+  .paq__elige.hp .paq__yacol{display:none}
+  .paq__elige.hp .enlace{min-height:2.75rem}
+  .hp-pie{display:flex;justify-content:space-between;gap:1rem;padding:.2rem 0 .5rem;border-top:1px solid rgba(61,10,36,.14)}
+  .hp-abre{margin-top:0}
+  .hp-abre p{color:inherit;opacity:.8}
+  .paq__armacab .enlace,.paq__min{min-height:2.75rem}
+  .paq__tabs{display:flex;margin:0;padding:0;gap:1.2rem;border-bottom:1.5px solid rgba(61,10,36,.18)}
+  .paq__tabs .pestana small{font-weight:500;font-size:.8em;margin-left:.25em;color:var(--fucsia-tinta)}
+  .paq__pulseras.es-dos .paqp:not(.es-activa){display:none}
+  .paq__pulseras.es-dos .paqp__t{display:none}
+  .paq__pulseras.es-dos{gap:.6rem}
+  .paqo .paqs::after{content:"";position:absolute;left:-1px;right:-1px;top:50%;height:44px;transform:translateY(-50%)}
+  .paq__pulseras.es-moviendo .paqs:not(.es-arrastra){outline:2.5px dashed var(--fucsia);outline-offset:2px}
+  .flota.es-paquete .flota__t span,.flota.es-paquete .flota__t span[data-corto]{font-size:.74rem;display:block;white-space:nowrap}
+  .flota.es-paquete .flota__t span[data-corto]::after{content:none}
+  .flota.es-paquete .flota__t{flex:1 1 auto}
+  .flota.es-paquete .btn{flex:0 0 auto;padding-inline:1rem}
+  body.hp-on .paq__pulseras{position:sticky;top:calc(var(--nav-h) + .1rem);z-index:6}
+  body.hp-on .paqp__datos{visibility:hidden}
+  body.hp-on .paq__herr{visibility:hidden}
+  .paq__herr{justify-content:flex-start;padding-right:7.5rem;min-height:2.75rem}
+  .paq__notam{text-align:left}
+  .paqp__t{position:absolute;z-index:1;left:.8rem;top:.45rem}
+  .paqp{position:relative}
+  @media (max-height:640px){.paqo{height:clamp(7.4rem,21svh,9.2rem)}}
+  body.hp-on .toast{bottom:calc(var(--hc-b,4rem) + .8rem)}
+  /* ---- ya tengo mi pulsera: un poco más alta para que las cadenas cuelguen ---- */
+  .ya__escena{height:clamp(9rem,24svh,11.8rem)}
+
+  /* ---- secciones que se pliegan (tu talla) ---- */
+  .pl-t{display:block;margin:0;width:100%;max-width:none;justify-self:stretch}
+  .pl-btn{display:flex;width:100%;min-height:3rem;align-items:center;justify-content:space-between;gap:1rem;text-align:left;font:inherit;color:inherit;border-bottom:1.5px solid var(--vino);-webkit-tap-highlight-color:transparent}
+  .pl-btn::after{content:"+";font-family:var(--f-display);font-size:2.2rem;line-height:1;color:var(--fucsia);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+  .pl-btn[aria-expanded="true"]::after{transform:rotate(45deg)}
+  .pl-cuerpo{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.2,.8,.3,1)}
+  .pl-cuerpo>div{overflow:hidden;min-height:0}
+  .pl-cuerpo.es-abierto{grid-template-rows:1fr}
+  .pl-cuerpo.es-abierto>div{padding-top:.8rem}
+  .cuida:has(.pl-btn){background:none;border:0;padding:0;box-shadow:none;transform:none}
+
+  /* ---- carruseles ---- */
+  .caps__lista{scroll-snap-stop:normal}
+  .cap{width:min(72vw,18rem)}
+  .etiqueta{touch-action:pan-y}
+
+  /* ---- pintar tarde lo que está lejos ---- */
+  .tienda,.cierre,.pie{content-visibility:auto;contain-intrinsic-size:auto 900px}
+
+  /* ---- horizontal ---- */
+  @media (orientation:landscape) and (max-height:520px){
+    .paso.hc,.paq__elige.hp{left:50%;height:auto;top:calc(var(--nav-h) + .3rem);border-left:1.5px solid var(--vino);border-radius:1.15rem 0 0 0}
+    body.hp-on .paq__pulseras{width:calc(50% - .5rem)}
+    body.hp-on .paqo{height:8.2rem}
+    .crea__vista{position:relative;top:auto}
+    body.hc-on .crea__vista{position:sticky;top:0;padding-right:calc(50% + .5rem)}
+    .aro__centro{display:none}
+    .paqx{height:calc(100svh - var(--nav-h) - var(--hc-b,4rem) - .4rem);min-height:0}
+    .paqx__nota{left:auto;right:calc(50% + min(46svh,30vw));translate:none;top:16%;font-size:1.35rem}
+    .paqx__sello{padding:.25rem .45rem .35rem}
+    .paqx__sello span{font-size:.75rem}
+    .paqx__sello b{font-size:1.3rem}
+    .hc-abre .btn{min-height:3rem}
+  }
+}
+@media (max-width:899px) and (prefers-reduced-motion:reduce){
+  .paso.hc,body.hc-on .paso.hc,.paq__elige.hp,body.hp-on .paq__elige.hp,.hc-pastilla,.pl-cuerpo,.pl-btn::after{transition:none}
+  .flota__t b.es-late{animation:none}
+}
+/* v3.8 · en pantallas muy angostas las etiquetas de la escena no rozan los charms repartidos */
+@media (max-width:340px){.paqx__sello{padding:.35rem .6rem .45rem}.paqx__sello span{font-size:.95rem}.paqx__sello b{font-size:1.75rem}}
