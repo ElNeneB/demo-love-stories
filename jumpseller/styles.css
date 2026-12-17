@@ -519,3 +519,9 @@ html.es-bajo .nav::before{opacity:1}
 .charm__img{display:block;position:relative}
 .charm__img img{position:absolute;inset:0;max-width:none;max-height:none}
 @media (max-width:899px){.hueco__charm.es-colgante{height:calc(var(--s,3rem) * 1.2)}.aro{margin-bottom:.8rem}}
+
+/* ---------- pie: enlaces legales y Libro de Reclamaciones (16-dic noche) ---------- */
+.pie__legal{display:flex;flex-wrap:wrap;align-items:center;gap:.1rem 1.4rem;font-size:.9rem;border-top:1px solid rgba(246,241,236,.28);padding-top:1rem}
+.pie__legal a{display:inline-flex;align-items:center;gap:.45rem;min-height:2.75rem;text-decoration:underline;text-underline-offset:.2em}
+.pie__libro{font-weight:700;font-size:1rem}
+.pie__libro svg{width:1.35em;height:1.35em;flex:none}

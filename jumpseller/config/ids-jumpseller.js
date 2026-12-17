@@ -4,7 +4,7 @@
 //   forma: { "producto": ID, "variante": ID|null, "opcionTexto": { "id": ID_OPCION, "nombre": "Charms elegidos" } }  (null = solo WhatsApp)
 // "notaArmador" (producto auxiliar con la nota del armador; misma forma): jumpseller/ids_nota_armador.json (manda) o aquí; null = el link va sin nota.
 window.LS_IDS_JUMPSELLER = {
-  "generado": "2026-12-16 15:53 desde export_desde_tienda.csv",
+  "generado": "2026-12-16 19:12 desde export_desde_tienda_noche.csv",
   "tienda": "https://love-stories.jumpseller.com",
   "paquetes": {
     "unitario": {
@@ -1189,8 +1189,8 @@ window.LS_IDS_JUMPSELLER = {
       "variantes": {
         "54692748296376": null
       },
-      "stock": null,
-      "disponible": true
+      "stock": 0,
+      "disponible": false
     },
     "charm-destello-coleccion-dorado-gema-celeste": {
       "producto": 1235812491,
@@ -1349,8 +1349,8 @@ window.LS_IDS_JUMPSELLER = {
       "variantes": {
         "54008294342840": null
       },
-      "stock": null,
-      "disponible": true
+      "stock": 0,
+      "disponible": false
     },
     "charm-coleccion-dorado-tortuga-copia": {
       "producto": 1235812420,
@@ -1461,8 +1461,8 @@ window.LS_IDS_JUMPSELLER = {
       "variantes": {
         "54007190094008": null
       },
-      "stock": null,
-      "disponible": true
+      "stock": 0,
+      "disponible": false
     },
     "charm-colgante-dorado-zapatillas-de-ballet-copia": {
       "producto": 1235812445,
@@ -1509,8 +1509,8 @@ window.LS_IDS_JUMPSELLER = {
       "variantes": {
         "54007284105400": null
       },
-      "stock": null,
-      "disponible": true
+      "stock": 0,
+      "disponible": false
     },
     "charm-colgante-dorado-liston-copia": {
       "producto": 1235812455,
@@ -2662,6 +2662,838 @@ window.LS_IDS_JUMPSELLER = {
       "producto": 1235812626,
       "variantes": {
         "52205571932344": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-destellos-bolsa-copia": {
+      "producto": 1235828097,
+      "variantes": {
+        "52205571178680": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-destellos-trebol-azul-version-oro-copia": {
+      "producto": 1235828098,
+      "variantes": {
+        "52205570949304": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-destellos-margarita-copia-1": {
+      "producto": 1235828099,
+      "variantes": {
+        "52205566886072": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-destellos-trebol-rojo-copia": {
+      "producto": 1235828100,
+      "variantes": {
+        "52205566558392": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-destellos-estrella-copia-1": {
+      "producto": 1235828101,
+      "variantes": {
+        "52205566525624": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-destellos-estrella-copia": {
+      "producto": 1235828102,
+      "variantes": {
+        "52205566460088": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-destellos-trebol-copia": {
+      "producto": 1235828103,
+      "variantes": {
+        "52205565477048": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-destellos-margarita-copia": {
+      "producto": 1235828105,
+      "variantes": {
+        "52205565051064": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-destellos-barco-de-papel-copia": {
+      "producto": 1235828106,
+      "variantes": {
+        "52205561610424": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-destellos-corazon-verde-copia": {
+      "producto": 1235828107,
+      "variantes": {
+        "52205559382200": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-destellos-caballito-de-mar-copia": {
+      "producto": 1235828108,
+      "variantes": {
+        "52205559349432": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-destellos-corazon-azul-copia": {
+      "producto": 1235828109,
+      "variantes": {
+        "52205558169784": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-destellos-ambar-copia": {
+      "producto": 1235828110,
+      "variantes": {
+        "52205556891832": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-abeja-copia-1": {
+      "producto": 1235828111,
+      "variantes": {
+        "52205551681720": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-elefante-copia-1": {
+      "producto": 1235828112,
+      "variantes": {
+        "52205546766520": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-tijera-copia": {
+      "producto": 1235828113,
+      "variantes": {
+        "52205546471608": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-corazon-copia": {
+      "producto": 1235828114,
+      "variantes": {
+        "52205546275000": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-flor-copia-1": {
+      "producto": 1235828115,
+      "variantes": {
+        "52205543555256": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-astronauta-copia": {
+      "producto": 1235828116,
+      "variantes": {
+        "52205541490872": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-cartas-copia": {
+      "producto": 1235828117,
+      "variantes": {
+        "52205541228728": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-libelula-copia": {
+      "producto": 1235828118,
+      "variantes": {
+        "52205540769976": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-corazon-destello-copia": {
+      "producto": 1235828119,
+      "variantes": {
+        "52205540638904": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-flor-copia": {
+      "producto": 1235828120,
+      "variantes": {
+        "52205540245688": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-elefante-copia": {
+      "producto": 1235828121,
+      "variantes": {
+        "52205539852472": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-fresa-copia": {
+      "producto": 1235828122,
+      "variantes": {
+        "52205539492024": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-hongo-copia": {
+      "producto": 1235828143,
+      "variantes": {
+        "52205539360952": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-mariposa-copia": {
+      "producto": 1235828144,
+      "variantes": {
+        "52205537132728": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-dress-copia": {
+      "producto": 1235828145,
+      "variantes": {
+        "52205535264952": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-paisaje-copia": {
+      "producto": 1235828146,
+      "variantes": {
+        "52199350337720": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-roja-estrella-copia": {
+      "producto": 1235828147,
+      "variantes": {
+        "52199350075576": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-amarilla-ninguna-copia": {
+      "producto": 1235828148,
+      "variantes": {
+        "52199346471096": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-amarilla-sol-1": {
+      "producto": 1235828149,
+      "variantes": {
+        "52194201960632": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-amarilla-cherrys": {
+      "producto": 1235828150,
+      "variantes": {
+        "52194192326840": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-amarilla-pez-de-la-suerte": {
+      "producto": 1235828151,
+      "variantes": {
+        "52194182725816": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-amarilla-huella-copia": {
+      "producto": 1235828152,
+      "variantes": {
+        "52194160672952": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-amarilla-luna-menguante-copia": {
+      "producto": 1235828153,
+      "variantes": {
+        "52194150023352": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-amarilla-mariposa-copia": {
+      "producto": 1235828154,
+      "variantes": {
+        "52194114339000": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-amarilla-paisaje-copia": {
+      "producto": 1235828155,
+      "variantes": {
+        "52194112995512": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-amarilla-hoja-canadiense-copia": {
+      "producto": 1235828156,
+      "variantes": {
+        "52194107883704": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-amarilla-semaforo": {
+      "producto": 1235828157,
+      "variantes": {
+        "52194104901816": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-verde-alpaca-copia": {
+      "producto": 1235828158,
+      "variantes": {
+        "52194089959608": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-verde-liston-rosa-copia": {
+      "producto": 1235828159,
+      "variantes": {
+        "52187577024696": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-colgantes-cherry-copia": {
+      "producto": 1235828160,
+      "variantes": {
+        "52186760347832": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-colgantes-corazon-grande-blanco-copia": {
+      "producto": 1235828161,
+      "variantes": {
+        "52186737148088": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-colgantes-corazon-grande-negro-copia": {
+      "producto": 1235828162,
+      "variantes": {
+        "52186736623800": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-colgantes-estrella-plateado-copia": {
+      "producto": 1235828163,
+      "variantes": {
+        "52186734231736": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-colgantes-corazon-con-alas-negra-copia": {
+      "producto": 1235828164,
+      "variantes": {
+        "52186733183160": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-colgantes-corazon-con-alas-rosa-copia": {
+      "producto": 1235828165,
+      "variantes": {
+        "52186729644216": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-flor-rosas-copia-copia": {
+      "producto": 1235828166,
+      "variantes": {
+        "52186723516600": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-flor-rosas-copia": {
+      "producto": 1235828167,
+      "variantes": {
+        "52186718208184": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-flor-margaritas-copia": {
+      "producto": 1235828186,
+      "variantes": {
+        "52186714308792": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-flor-girasol-copia": {
+      "producto": 1235828187,
+      "variantes": {
+        "52186713063608": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-coleccion-flor-copia": {
+      "producto": 1235828188,
+      "variantes": {
+        "52186376077496": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-flor-estilo-copia": {
+      "producto": 1235828189,
+      "variantes": {
+        "52183963173048": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-colores-copia": {
+      "producto": 1235828190,
+      "variantes": {
+        "52183947116728": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-puntos-en-fondo-blanco-copia": {
+      "producto": 1235828192,
+      "variantes": {
+        "52183925227704": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-hoja-canadiense-copia": {
+      "producto": 1235828193,
+      "variantes": {
+        "52183911727288": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-frase-copia": {
+      "producto": 1235828194,
+      "variantes": {
+        "52183903076536": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-del-mes-noviembre-copia": {
+      "producto": 1235828195,
+      "variantes": {
+        "52183890297016": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-del-mes-noviembre": {
+      "producto": 1235828196,
+      "variantes": {
+        "52183881744568": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-del-mes-septiembre": {
+      "producto": 1235828197,
+      "variantes": {
+        "52183878500536": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-del-mes-agosto": {
+      "producto": 1235828198,
+      "variantes": {
+        "52183871357112": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-del-mes-abril": {
+      "producto": 1235828199,
+      "variantes": {
+        "52183862935736": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-del-mes-marzo": {
+      "producto": 1235828200,
+      "variantes": {
+        "52183859101880": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-del-mes-mayo-copia": {
+      "producto": 1235828201,
+      "variantes": {
+        "52183857463480": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-del-mes-octubre-copia": {
+      "producto": 1235828202,
+      "variantes": {
+        "52183846125752": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-del-mes-febrero-copia": {
+      "producto": 1235828203,
+      "variantes": {
+        "52183834788024": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-del-mes-junio-copia": {
+      "producto": 1235828204,
+      "variantes": {
+        "52183830986936": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-del-mes-enero-copia": {
+      "producto": 1235828205,
+      "variantes": {
+        "52183829348536": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-del-mes-j": {
+      "producto": 1235828206,
+      "variantes": {
+        "52183783047352": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-mascota-copia": {
+      "producto": 1235828207,
+      "variantes": {
+        "52183680647352": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-des": {
+      "producto": 1235828208,
+      "variantes": {
+        "52183626875064": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-love-copia": {
+      "producto": 1235828209,
+      "variantes": {
+        "52183516315832": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-playa-8-copia": {
+      "producto": 1235828210,
+      "variantes": {
+        "52014703509688": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-playa-8": {
+      "producto": 1235828211,
+      "variantes": {
+        "52014665236664": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-playa-7": {
+      "producto": 1235828225,
+      "variantes": {
+        "52014597505208": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-playa-6": {
+      "producto": 1235828226,
+      "variantes": {
+        "52014436286648": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-playa-4-copia": {
+      "producto": 1235828227,
+      "variantes": {
+        "52014399652024": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-playa-4": {
+      "producto": 1235828228,
+      "variantes": {
+        "52014286536888": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-playa-3": {
+      "producto": 1235828229,
+      "variantes": {
+        "52014238695608": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-playa-2": {
+      "producto": 1235828230,
+      "variantes": {
+        "52014185382072": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-aldea-copia": {
+      "producto": 1235828231,
+      "variantes": {
+        "52013981008056": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-pescera-copia": {
+      "producto": 1235828232,
+      "variantes": {
+        "51968541196472": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-libelula-copia": {
+      "producto": 1235828233,
+      "variantes": {
+        "51968379322552": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-frase": {
+      "producto": 1235828234,
+      "variantes": {
+        "51968278462648": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-cohete-copia": {
+      "producto": 1235828235,
+      "variantes": {
+        "51968122388664": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-cohete": {
+      "producto": 1235828236,
+      "variantes": {
+        "51967944294584": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-con-frase-i-love-u": {
+      "producto": 1235828237,
+      "variantes": {
+        "51967629557944": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-con-frase": {
+      "producto": 1235828238,
+      "variantes": {
+        "51967543869624": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-estrella": {
+      "producto": 1235828239,
+      "variantes": {
+        "51967467978936": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-el-7-de-la-suerte": {
+      "producto": 1235828240,
+      "variantes": {
+        "51967429771448": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-flor": {
+      "producto": 1235828241,
+      "variantes": {
+        "51966653726904": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-llama-roja-con-fondo-azul-copia": {
+      "producto": 1235828242,
+      "variantes": {
+        "51966608933048": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-gato-en-la-noche-estrellada-copia": {
+      "producto": 1235828243,
+      "variantes": {
+        "51966516789432": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-mariposa-copia": {
+      "producto": 1235828244,
+      "variantes": {
+        "51958639919288": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-gato-copia": {
+      "producto": 1235828245,
+      "variantes": {
+        "51891536265400": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de": {
+      "producto": 1235828246,
+      "variantes": {
+        "51891535970488": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-cuadros-copia": {
+      "producto": 1235828247,
+      "variantes": {
+        "51891533349048": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-cuadros": {
+      "producto": 1235828248,
+      "variantes": {
+        "51891533316280": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-flor-azul": {
+      "producto": 1235828249,
+      "variantes": {
+        "51890668372152": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-hibiscus-copia": {
+      "producto": 1235828304,
+      "variantes": {
+        "51890378113208": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-abeja-reina-copia": {
+      "producto": 1235828305,
+      "variantes": {
+        "51890375590072": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-de-abeja-reina": {
+      "producto": 1235828306,
+      "variantes": {
+        "51890375164088": null
+      },
+      "stock": null,
+      "disponible": true
+    },
+    "charm-ojo-turco": {
+      "producto": 1235828307,
+      "variantes": {
+        "51890271191224": null
       },
       "stock": null,
       "disponible": true

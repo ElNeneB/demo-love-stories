@@ -652,3 +652,4 @@ html .capa .frase--bajo .fr__raya path{fill:none;stroke:var(--fucsia);stroke-wid
 .flota--js #flota-pagar{background:var(--fucsia);border-color:var(--fucsia);color:#fff;order:1}
 .flota--js #flota-wa{background:var(--papel);border-color:var(--vino);color:var(--vino);order:2}
 @media (hover:hover){.flota--js #flota-pagar:hover{background:var(--vino);border-color:var(--vino)}.flota--js #flota-wa:hover{background:var(--vino);color:var(--papel)}}
+.flota--js.es-paquete .flota__tarjeta{display:inline-flex}

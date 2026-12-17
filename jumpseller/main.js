@@ -900,7 +900,7 @@
         $('#reg-charms').innerHTML = it.map(function (p) { var k = window.LS_nombre(p.n), cat = window.LS_pulsera && window.LS_pulsera.catalogo, nom = vistos[k] > 1 ? k + ' · ' + p.n.split('/')[0].trim() : k; return '<li><button type="button" class="reg__ch" data-nom="' + nom.replace(/"/g, '&quot;') + '" data-pre="' + soles(p.p) + '" data-tipo="' + (p.k === 'colgante' ? 'colgante' : cat && cat.esDoble(p) ? 'charm doble (ocupa 2 eslabones)' : 'charm') + '" aria-label="' + nom.replace(/"/g, '&quot;') + ', ' + soles(p.p) + '"><img src="' + IMGT(p.i) + '" alt="" loading="lazy" width="200" height="200"></button>' + nom + '<span>' + soles(p.p) + '</span></li>'; }).join('');
         $('.etiqueta__total').firstChild.textContent = it.length === 1 ? 'El charm: ' : 'Los '; $('#reg-cuantos').textContent = it.length === 1 ? '' : (NUM[it.length] || it.length); $('#reg-cuantos').nextSibling.textContent = it.length === 1 ? '' : ' charms: '; $('#reg-total').textContent = soles(tot);
         $('.etiqueta__total').hidden = !it.length; $('#reg-cargar').hidden = !it.length || !window.LS_pulsera;
-        var L = ['Hola Love Stories, vengo de la web. Quiero un regalo para ' + s.para + (pp && pp.nom ? ', la propuesta «' + pp.nom + '»' : '') + ':', ''];
+        var L = ['Hola Love Stories, vengo de la web. Quiero un regalo para ' + s.para + (pp && pp.nom ? ', la propuesta «' + pp.nom + '»' : '') + ':', ({ mama: 'Regalo para mi mamá', amiga: 'Regalo para mi mejor amiga', pareja: 'Regalo para mi pareja', cumple: 'Regalo para la cumpleañera' })[q], ''];
         it.forEach(function (p) { var cat = window.LS_pulsera && window.LS_pulsera.catalogo; L.push('- ' + (cat ? cat.nomPedido(p) : p.n) + ' (' + soles(p.p).replace(' ', ' ') + ')'); });
         if (it.length) L.push('', 'Total referencial: ' + soles(tot).replace(' ', ' ')); else L.push('¿Me ayudan a elegir?');
         $('#reg-pedir').href = A.wa(L.join('\n'));
@@ -1020,6 +1020,8 @@
       ocultan.forEach(function (o) { io.observe(o); });
       function sync() { var P = window.LS_pulsera; if (!P) return; var q = window.LS_flotaPaquete, r = q || P.resumen(); $('#flota-total').textContent = soles(r.total);
         $('#flota-det').textContent = r.det; var fw = $('#flota-wa'); if (q && !q.href) { fw.removeAttribute('href'); fw.setAttribute('aria-disabled', 'true'); } else { fw.href = q ? q.href : $('#pedir').href; fw.removeAttribute('aria-disabled'); } fl.classList.toggle('es-paquete', !!q); }
+      /* modo jumpseller: con un paquete abierto la barra también muestra "Tarjeta" y usa el botón de tarjeta del paquete (mismo link, misma espera y mismo aviso si falta algo) */
+      if (window.LS_pulsera && window.LS_pulsera.tienda && window.LS_pulsera.tienda() === 'jumpseller') $('#flota-pagar').addEventListener('click', function (e) { var q = window.LS_flotaPaquete, t = $('#paq-pagar'); if (!q || !t) return; e.preventDefault(); e.stopImmediatePropagation(); if (t.hidden) { if (window.LS_toast) window.LS_toast('Este paquete lo armamos contigo por WhatsApp.'); return; } t.click(); }, true);
       $('#flota-wa').addEventListener('click', function (e) { var q = window.LS_flotaPaquete; if (q && !q.href) { e.preventDefault(); if (window.LS_toast) window.LS_toast(q.falta || 'Completa tu paquete para pedirlo.'); var a = $('#paq-arma'); if (a) a.scrollIntoView({ behavior: A.REDUCE ? 'auto' : 'smooth', block: 'start' }); } });
       window.LS_flotaSync = sync;
       sync(); new MutationObserver(sync).observe($('#pedir'), { attributes: true, attributeFilter: ['href'] });

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Libro de Reclamaciones | Love Stories</title>
+<meta name="description" content="Libro de Reclamaciones virtual de Love Stories: registra tu reclamo o queja.">
+<link rel="icon" href="assets/ambiente/logo.webp" type="image/webp">
+<meta name="theme-color" content="#FCFBF8">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="legal.css">
+</head>
+<body class="pag-legal">
+<header class="legal-top">
+  <a class="legal-top__logo" href="./" aria-label="Love Stories, volver a la tienda"><span class="logo" role="img" aria-label="Love Stories"></span></a>
+  <a class="enlace" href="./">Volver a la tienda</a>
+</header>
+<main class="legal lr" id="contenido">
+  <h1>Libro de Reclamaciones</h1>
+  <div class="lr__intro">
+    <p>Conforme a lo establecido en el Código de Protección y Defensa del Consumidor (Ley N.° 29571), Love Stories cuenta con un Libro de Reclamaciones virtual a tu disposición. Llena esta Hoja de Reclamación: al enviarla verás tu hoja con su número y la fecha para imprimirla, descargarla o copiarla, y se abrirá tu correo para enviarla.</p>
+    <p class="lr__meta"><span><b>Hoja de Reclamación N.°:</b> <span id="lr-num">se asigna al enviar</span></span><span><b>Fecha:</b> <span id="lr-fecha">—</span></span></p>
+    <section class="lr__prov" aria-labelledby="lr-prov-t">
+      <h2 id="lr-prov-t" class="rot">Datos del proveedor</h2>
+      <dl>
+        <div><dt>Nombre comercial</dt><dd>Love Stories</dd></div>
+        <div><dt>Razón social</dt><dd data-legal="RAZON_SOCIAL">{RAZON_SOCIAL}</dd></div>
+        <div><dt>RUC</dt><dd data-legal="RUC">{RUC}</dd></div>
+        <div><dt>Dirección</dt><dd data-legal="DIRECCION">{DIRECCION}</dd></div>
+        <div><dt>Correo para reclamos</dt><dd data-legal="CORREO_RECLAMOS">{CORREO_RECLAMOS}</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <form class="lr__form" id="lr-form" novalidate>
+    <fieldset>
+      <legend>1. Identificación del consumidor reclamante</legend>
+      <div class="lr__grid">
+        <label class="lr__ancho">Nombre completo *<input type="text" name="nombre" autocomplete="name" required maxlength="120"></label>
+        <label>Documento *<select name="doc_tipo" required><option value="DNI">DNI</option><option value="CE">Carné de extranjería (CE)</option><option value="Pasaporte">Pasaporte</option></select></label>
+        <label>Número de documento *<input type="text" name="doc_num" inputmode="numeric" required maxlength="20"></label>
+        <label class="lr__ancho">Domicilio *<input type="text" name="domicilio" autocomplete="street-address" required maxlength="200"></label>
+        <label>Teléfono *<input type="tel" name="telefono" autocomplete="tel" required maxlength="20"></label>
+        <label>Correo electrónico *<input type="email" name="correo" autocomplete="email" required maxlength="120"></label>
+        <label class="lr__chk lr__ancho"><input type="checkbox" name="menor" id="lr-menor"> Soy menor de edad (lo presenta mi padre, madre o apoderado)</label>
+      </div>
+      <div class="lr__grid" id="lr-apoderado" hidden>
+        <label class="lr__ancho">Nombre del padre, madre o apoderado *<input type="text" name="apo_nombre" maxlength="120"></label>
+        <label>Su documento (DNI/CE) *<input type="text" name="apo_doc" maxlength="20"></label>
+        <label>Su teléfono o correo<input type="text" name="apo_contacto" maxlength="120"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Identificación del bien contratado</legend>
+      <div class="lr__grid">
+        <label>Tipo *<select name="bien" required><option value="">Elige…</option><option value="Producto">Producto</option><option value="Servicio">Servicio</option></select></label>
+        <label>Monto reclamado (S/)<input type="number" name="monto" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+        <label class="lr__ancho">N.° de pedido <small>(si lo tienes)</small><input type="text" name="pedido_num" maxlength="40"></label>
+        <label class="lr__ancho">Descripción del producto o servicio *<textarea name="descripcion" required maxlength="1000"></textarea></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Detalle de la reclamación y pedido del consumidor</legend>
+      <div class="lr__tipo" role="radiogroup" aria-label="Tipo">
+        <label class="lr__op"><input type="radio" name="tipo" value="Reclamo" required><span><b>Reclamo:</b> disconformidad relacionada a los productos o servicios.</span></label>
+        <label class="lr__op"><input type="radio" name="tipo" value="Queja" required><span><b>Queja:</b> disconformidad no relacionada a los productos o servicios; o malestar o descontento respecto a la atención al público.</span></label>
+      </div>
+      <div class="lr__grid" style="margin-top:1rem">
+        <label class="lr__ancho">Detalle *<textarea name="detalle" required maxlength="2500"></textarea></label>
+        <label class="lr__ancho">Pedido del consumidor *<small>Qué solicitas a Love Stories.</small><textarea name="pedido" required maxlength="1200"></textarea></label>
+        <label class="lr__chk lr__ancho"><input type="checkbox" name="resp_correo" checked> Acepto que la respuesta a mi reclamo o queja me sea enviada al correo electrónico que indiqué.</label>
+      </div>
+    </fieldset>
+
+    <section class="lr__prov-acc" aria-labelledby="lr-acc-t">
+      <h2 id="lr-acc-t" class="rot">4. Observaciones y acciones adoptadas por el proveedor</h2>
+      <p>Para uso de Love Stories. La respuesta se comunica en un plazo no mayor a quince (15) días hábiles improrrogables.</p>
+    </section>
+
+    <p class="lr__nota">* Datos obligatorios. La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante el Indecopi.</p>
+    <p class="lr__err" id="lr-err" role="alert" hidden></p>
+    <div class="lr__acc"><button class="btn btn--accion" type="submit">Enviar mi Hoja de Reclamación</button></div>
+  </form>
+
+  <section class="lr__hoja" id="lr-hoja" hidden tabindex="-1" aria-labelledby="lr-hoja-t">
+    <h2 id="lr-hoja-t">Tu Hoja de Reclamación</h2>
+    <p class="lr__ok lr__nota-envio" id="lr-hoja-aviso"></p>
+    <pre id="lr-texto"></pre>
+    <div class="lr__acc">
+      <a class="btn btn--accion" id="lr-mail" href="#">Enviar por correo</a>
+      <button class="btn btn--contorno" type="button" id="lr-imprimir">Imprimir</button>
+      <button class="btn btn--contorno" type="button" id="lr-descargar">Descargar</button>
+      <button class="btn btn--contorno" type="button" id="lr-copiar">Copiar texto</button>
+    </div>
+    <p class="lr__nota lr__nota-envio">Si tu correo no se abrió, copia el texto y envíalo a <span data-legal="CORREO_RECLAMOS">{CORREO_RECLAMOS}</span>, o escríbenos por WhatsApp al +51 960 231 302. Guarda tu número de hoja.</p>
+  </section>
+</main>
+<footer class="pie campo-vino legal-pie">
+  <nav class="pie__legal" aria-label="Información legal">
+    <a class="pie__libro" href="libro-reclamaciones.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h13v15H7.5A2.5 2.5 0 0 0 5 20.5V4a1 1 0 0 1 1-1zM5 20.5A2.5 2.5 0 0 0 7.5 23H19v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 7.5h6M9 11h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Libro de Reclamaciones</a>
+    <a href="terminos.html">Términos y condiciones</a>
+    <a href="privacidad.html">Privacidad</a>
+    <a href="envios.html">Envíos</a>
+    <a href="cambios.html">Cambios y devoluciones</a>
+  </nav>
+  <div class="pie__fila">
+    <p>Love Stories. Charms italianos en Perú.</p>
+    <ul class="pie__l">
+      <li><a href="https://wa.me/51960231302?text=Hola%20Love%20Stories%2C%20vengo%20de%20la%20web." target="_blank" rel="noopener">WhatsApp +51&nbsp;960&nbsp;231&nbsp;302</a></li>
+      <li><a href="./">Volver a la tienda</a></li>
+    </ul>
+    <p class="pie__c">© 2026 Love Stories</p>
+  </div>
+</footer>
+<script src="config/legal.js"></script>
+<script src="js/legal.js"></script>
+<script src="js/libro-reclamaciones.js"></script>
+</body>
+</html>
